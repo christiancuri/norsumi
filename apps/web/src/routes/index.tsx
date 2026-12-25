@@ -5,6 +5,7 @@ import { GuestGuard } from 'src/guards/guest.guard';
 import {
   AppShell,
   CategoryPage,
+  DeleteAccountPage,
   ItemRedirect,
   LandingPage,
   LibraryPage,
@@ -53,6 +54,7 @@ export const router = createBrowserRouter([
       // Public, signed in or not.
       { path: '/privacy', element: <PrivacyPage /> },
       { path: '/terms', element: <TermsPage /> },
+      { path: '/delete-account', element: <DeleteAccountPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

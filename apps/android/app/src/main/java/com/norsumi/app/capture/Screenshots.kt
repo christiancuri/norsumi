@@ -35,7 +35,10 @@ object Screenshots {
     }
 
     /** Stable per-file id used by the API for idempotent uploads. */
-    fun clientId(mediaId: Long, dateAddedSeconds: Long): String = "mediastore:$mediaId:$dateAddedSeconds"
+    /** Starts the id of every file the app found by itself; shared files have another. */
+    const val CLIENT_ID_PREFIX = "mediastore:"
+
+    fun clientId(mediaId: Long, dateAddedSeconds: Long): String = "$CLIENT_ID_PREFIX$mediaId:$dateAddedSeconds"
 
     /**
      * Where the next scan should start. Rows still pending (being written) hold the watermark back

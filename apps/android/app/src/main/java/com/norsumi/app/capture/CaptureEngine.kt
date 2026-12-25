@@ -11,8 +11,8 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
- * Finds new screenshots and queues their uploads. Shared by the WorkManager trigger and the
- * instant-capture service; the mutex keeps them from racing on the watermark.
+ * Finds new screenshots and queues their uploads. The mutex keeps the content trigger and the hourly
+ * safety net from racing on the watermark.
  */
 class CaptureEngine(
     private val context: Context,
@@ -25,7 +25,7 @@ class CaptureEngine(
 
     private fun canRun(): Boolean {
         val s = settings.current
-        return s.autoCapture && !s.demoMode && session.isSignedIn && MediaPermissions.access(context) == MediaAccess.Full
+        return s.autoCapture && s.captureConsented && !s.demoMode && session.isSignedIn && MediaPermissions.access(context) == MediaAccess.Full
     }
 
     /** Returns how many uploads were queued. */
@@ -53,24 +53,17 @@ class CaptureEngine(
         withContext(Dispatchers.IO) { settings.setWatermark(scanner.maxId()) }
         settings.setAutoCapture(true)
         scheduler.arm()
-        if (settings.current.instantCapture) InstantCaptureService.start(context)
     }
 
     suspend fun disable() {
         settings.setAutoCapture(false)
         scheduler.disarm()
-        InstantCaptureService.stop(context)
-    }
-
-    suspend fun setInstant(enabled: Boolean) {
-        settings.setInstantCapture(enabled)
-        if (enabled && settings.current.autoCapture) InstantCaptureService.start(context) else InstantCaptureService.stop(context)
     }
 
     /** Uploads the latest [count] screenshots regardless of the watermark (server dedups). */
     suspend fun importLatest(count: Int): Int = withContext(Dispatchers.IO) {
         session.awaitReady()
-        if (!session.isSignedIn || MediaPermissions.access(context) != MediaAccess.Full) return@withContext 0
+        if (!session.isSignedIn || !settings.current.captureConsented || MediaPermissions.access(context) != MediaAccess.Full) return@withContext 0
         val rows = scanner.latestScreenshots(count)
         rows.forEach { enqueue(it) }
         rows.size

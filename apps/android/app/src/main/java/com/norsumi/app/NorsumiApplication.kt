@@ -12,17 +12,15 @@ import coil3.request.crossfade
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import com.norsumi.app.capture.Notifications
 import kotlinx.coroutines.launch
 
-class NorsumiApplication : Application(), SingletonImageLoader.Factory {
+open class NorsumiApplication : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
         private set
 
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        Notifications.createChannels(this)
         // Coming back to the app: anything may have changed (processing finished, edits on the web).
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {

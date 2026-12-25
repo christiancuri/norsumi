@@ -1,0 +1,1 @@
+Finds the screenshots on your phone, names and files them, and cleans up.

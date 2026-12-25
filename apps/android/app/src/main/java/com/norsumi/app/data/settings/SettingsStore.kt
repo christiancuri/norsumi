@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -23,7 +24,8 @@ enum class ThemeMode { System, Light, Dark }
 data class AppSettings(
     val serverUrl: String = BuildConfig.DEFAULT_SERVER_URL,
     val autoCapture: Boolean = false,
-    val instantCapture: Boolean = false,
+    /** The person agreed to what the current disclosure says (see [CONSENT_VERSION]). Nothing is captured without it. */
+    val captureConsented: Boolean = false,
     val wifiOnly: Boolean = false,
     val theme: ThemeMode = ThemeMode.System,
     val demoMode: Boolean = false,
@@ -49,9 +51,32 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
 
     val current: AppSettings get() = settings.value
 
-    suspend fun setServerUrl(url: String) = dataStore.edit { it[SERVER_URL] = normalizeServerUrl(url) }
+    /** The yes to capture was for sending to the old server, so a new one asks again. */
+    suspend fun setServerUrl(url: String) = dataStore.edit {
+        val new = normalizeServerUrl(url)
+        if (new != (it[SERVER_URL] ?: BuildConfig.DEFAULT_SERVER_URL)) it.remove(CAPTURE_CONSENT)
+        it[SERVER_URL] = new
+    }
     suspend fun setAutoCapture(enabled: Boolean) = dataStore.edit { it[AUTO_CAPTURE] = enabled }
-    suspend fun setInstantCapture(enabled: Boolean) = dataStore.edit { it[INSTANT_CAPTURE] = enabled }
+
+    /** Only allows it: turning capture on is the next step, and starts from that moment. */
+    suspend fun agreeToCapture() = dataStore.edit {
+        it[CAPTURE_CONSENT] = CONSENT_VERSION
+        it.remove(AUTO_CAPTURE)
+        it.remove(WATERMARK_ID)
+    }
+
+    /** Capture off and never agreed to, for whoever signs in next. Returns when [current] shows it. */
+    suspend fun resetCapture() {
+        dataStore.edit {
+            it.remove(AUTO_CAPTURE)
+            it.remove(CAPTURE_CONSENT)
+            it.remove(WATERMARK_ID)
+            it.remove(PERMISSIONS_ONBOARDED)
+        }
+        settings.first { !it.autoCapture && !it.captureConsented && !it.permissionsOnboarded }
+    }
+
     suspend fun setWifiOnly(enabled: Boolean) = dataStore.edit { it[WIFI_ONLY] = enabled }
     suspend fun setTheme(mode: ThemeMode) = dataStore.edit { it[THEME] = mode.name }
     suspend fun setDemoMode(enabled: Boolean) = dataStore.edit { it[DEMO_MODE] = enabled }
@@ -69,7 +94,7 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
     private fun Preferences.toSettings() = AppSettings(
         serverUrl = this[SERVER_URL] ?: BuildConfig.DEFAULT_SERVER_URL,
         autoCapture = this[AUTO_CAPTURE] ?: false,
-        instantCapture = this[INSTANT_CAPTURE] ?: false,
+        captureConsented = this[CAPTURE_CONSENT] == CONSENT_VERSION,
         wifiOnly = this[WIFI_ONLY] ?: false,
         theme = this[THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.System,
         demoMode = BuildConfig.DEBUG && (this[DEMO_MODE] ?: false),
@@ -80,9 +105,12 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
     )
 
     companion object {
+        /** Raise it when ConsentScreen starts saying something different, so everybody is asked again. */
+        const val CONSENT_VERSION = 1
+
         private val SERVER_URL = stringPreferencesKey("server_url")
         private val AUTO_CAPTURE = booleanPreferencesKey("auto_capture")
-        private val INSTANT_CAPTURE = booleanPreferencesKey("instant_capture")
+        private val CAPTURE_CONSENT = intPreferencesKey("capture_consent")
         private val WIFI_ONLY = booleanPreferencesKey("wifi_only")
         private val THEME = stringPreferencesKey("theme")
         private val DEMO_MODE = booleanPreferencesKey("demo_mode")

@@ -18,10 +18,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 container.session.awaitReady()
                 val s = container.settings.current
-                if (s.autoCapture && container.session.isSignedIn) {
-                    container.scheduler.arm()
-                    if (s.instantCapture) InstantCaptureService.start(context)
-                }
+                if (s.autoCapture && container.session.isSignedIn) container.scheduler.arm()
             } finally {
                 result.finish()
             }

@@ -1,10 +1,7 @@
 package com.norsumi.app.ui.onboarding
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -55,6 +51,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.norsumi.app.capture.MediaAccess
 import com.norsumi.app.capture.MediaPermissions
 import com.norsumi.app.ui.LocalContainer
@@ -62,23 +59,30 @@ import com.norsumi.app.ui.components.ElephantLogo
 import com.norsumi.app.ui.theme.NorsumiTheme
 import kotlinx.coroutines.launch
 
-@SuppressLint("BatteryLife")
 @Composable
 fun PermissionsScreen(onDone: () -> Unit) {
     val container = LocalContainer.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colors = NorsumiTheme.colors
+    val settings by container.settings.settings.collectAsStateWithLifecycle()
+
+    if (!settings.captureConsented) {
+        ConsentScreen(
+            server = settings.serverUrl.removePrefix("https://").removePrefix("http://"),
+            onAgree = { scope.launch { container.settings.agreeToCapture() } },
+            onRefuse = { scope.launch { container.settings.setPermissionsOnboarded(true); onDone() } },
+        )
+        return
+    }
 
     // Bumped on resume and after each request so statuses are re-read.
     var tick by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
     val media = remember(tick) { MediaPermissions.access(context) }
-    val notifications = remember(tick) { MediaPermissions.notificationsGranted(context) }
     val battery = remember(tick) { MediaPermissions.ignoringBatteryOptimizations(context) }
 
     val mediaLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
-    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
     fun openAppSettings() = context.startActivity(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
@@ -110,7 +114,7 @@ fun PermissionsScreen(onDone: () -> Unit) {
             body = when (media) {
                 MediaAccess.Full -> "norsumi can see new screenshots as they're taken."
                 MediaAccess.Partial -> "You picked “Select photos”. New screenshots won't be visible, so auto-capture needs “Allow all”."
-                MediaAccess.None -> "Needed to notice new screenshots. norsumi reads only images in your Screenshots folder."
+                MediaAccess.None -> "Needed to notice new screenshots. norsumi opens only your screenshots."
             },
             granted = media == MediaAccess.Full,
             action = if (media == MediaAccess.Partial) "Allow all" else "Allow",
@@ -118,29 +122,12 @@ fun PermissionsScreen(onDone: () -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
         PermissionCard(
-            icon = Icons.Outlined.NotificationsActive,
-            title = "Notifications",
-            body = "Shows upload progress and the optional instant-capture indicator. Optional.",
-            granted = notifications,
-            action = "Allow",
-            onAction = {
-                if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else openAppSettings()
-            },
-        )
-        Spacer(Modifier.height(12.dp))
-        PermissionCard(
             icon = Icons.Outlined.BatteryChargingFull,
             title = "Run in background",
-            body = "Some phones (Samsung especially) delay or stop background work. Exempting norsumi keeps uploads timely. Optional.",
+            body = "Some phones (Samsung especially) delay background work. In the app settings, open Battery and choose Unrestricted. Optional.",
             granted = battery,
-            action = "Exempt",
-            onAction = {
-                runCatching {
-                    context.startActivity(
-                        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")),
-                    )
-                }
-            },
+            action = "Open settings",
+            onAction = ::openAppSettings,
         )
         Spacer(Modifier.height(32.dp))
         Button(

@@ -10,12 +10,10 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- WorkManager brings this and the service below, for work that shows a notification. The app has none, and Play
+         asks for a declaration and a video of each. The merger says in unit tests that there is nothing to remove: there is. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <application
         android:name=".NorsumiApplication"
@@ -61,21 +59,9 @@
             </intent-filter>
         </activity>
 
-        <!-- Optional "Instant capture": holds a ContentObserver on MediaStore while enabled. -->
-        <service
-            android:name=".capture.InstantCaptureService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Watches MediaStore for new screenshots so they are uploaded to the user's norsumi library within a second. Only runs while the user has enabled 'Instant capture' in Settings; a persistent notification is shown." />
-        </service>
-
-        <!-- WorkManager's foreground service for expedited uploads. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
-            android:foregroundServiceType="dataSync"
-            tools:node="merge" />
+            tools:node="remove" />
 
         <receiver
             android:name=".capture.BootReceiver"

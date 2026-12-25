@@ -1,5 +1,5 @@
 import {
-  CONTACT_URL,
+  ContactEmail,
   ExternalLink,
   LegalPage,
   LegalSection,
@@ -20,17 +20,18 @@ export function TermsPage() {
       <LegalSection title="The service">
         <p>
           norsumi stores your screenshots, links and notes and organizes them
-          with AI. It is run by an individual developer in Brazil and is
-          provided <strong>“as is”</strong>, without warranties of any kind.
-          AI-generated titles, summaries and categories can be wrong, so don't
-          rely on them for anything important.
+          with AI. It is provided by Firebolt Solutions, a company in Brazil,{' '}
+          <strong>“as is”</strong>, without warranties of any kind. AI-generated
+          titles, summaries and categories can be wrong, so don't rely on them
+          for anything important.
         </p>
       </LegalSection>
 
       <LegalSection title="Your account">
         <p>
-          Keep your sign-in details safe; you are responsible for activity on
-          your account. You can delete your account at any time from Settings.
+          You must be at least 18 to use norsumi. Keep your sign-in details
+          safe; you are responsible for activity on your account. You can delete
+          your account at any time from Settings.
         </p>
       </LegalSection>
 
@@ -86,8 +87,7 @@ export function TermsPage() {
         <p>
           We may update these terms; the date above shows the latest version,
           and we will tell you in the app about significant changes. Questions?
-          Reach us through{' '}
-          <ExternalLink href={CONTACT_URL}>GitHub issues</ExternalLink>.
+          Write to <ContactEmail />.
         </p>
       </LegalSection>
     </LegalPage>

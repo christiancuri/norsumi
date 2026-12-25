@@ -1,0 +1,44 @@
+norsumi organizes the screenshots on your phone. It notices each one you take, reads it with AI, gives it a title and a summary, and files it by subject. When there are too many, it helps you clean them up, on the phone and in your library at once.
+
+ALL YOUR SCREENSHOTS, IN ORDER
+• Auto-capture: turn it on and every screenshot you take goes to your library, even with the app closed.
+• Each one gets a title, a summary, tags and a category, such as Restaurants, Travel or Recipes.
+• Places, accounts, prices and dates in the image become buttons. Tap a place to open it on the map.
+• The text inside each image can be searched and copied.
+
+FIND THEM AGAIN
+• Search by what you remember, like “that pizza place” or “the trip to the dunes”.
+• Browse by category, or mark your favorites.
+• Change any title, tag or category. Your changes stay.
+
+CLEAN UP YOUR PHONE
+• See your screenshots one by one. Swipe right to keep, left to delete.
+• Deletes from the phone and from your norsumi library together.
+• Nothing is deleted until you review the list and Android asks you to confirm.
+• What you keep does not come up again.
+• Or hold any item in your library to select and delete several.
+
+MORE THAN SCREENSHOTS
+• Share links, text and images from any app to norsumi.
+• Write notes.
+• Open the same library in a browser, at norsumi.com.
+
+WHAT HAPPENS TO YOUR IMAGES
+• Before norsumi looks for screenshots on your phone, a screen explains what it reads and sends, and asks you to agree.
+• Only screenshots, and what you share yourself, are sent to our server. Your other photos are never opened or sent.
+• AI services read the images to describe them. They may not keep them or train on them.
+• Files are stored encrypted. It is not end-to-end encryption: our server has the key, because it needs to open an image to show it to you and to let the AI read it.
+• No ads and no trackers.
+• Delete an item, or your account and everything in it, in the app or at norsumi.com/delete-account.
+
+WHY IT ASKS FOR ACCESS TO YOUR PHOTOS
+Finding each new screenshot by itself, and showing all of them to clean up, is what norsumi does. Choosing photos one at a time would not allow either. If you prefer not to give access, you can still share images to norsumi from any app.
+
+GOOD TO KNOW
+• You need a free account and an internet connection.
+• The app is in English. It reads screenshots in many languages.
+• AI makes mistakes. Check what matters.
+• Clean up deletes phone files on Android 11 or later.
+• Open source: github.com/christiancuri/norsumi
+
+Privacy policy: norsumi.com/privacy

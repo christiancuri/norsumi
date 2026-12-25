@@ -2,9 +2,9 @@ package com.norsumi.app
 
 import android.app.Application
 import androidx.work.WorkManager
+import androidx.work.await
 import com.norsumi.app.capture.CaptureEngine
 import com.norsumi.app.capture.CaptureScheduler
-import com.norsumi.app.capture.InstantCaptureService
 import com.norsumi.app.data.api.NorsumiApi
 import com.norsumi.app.data.auth.AuthState
 import com.norsumi.app.data.auth.SessionManager
@@ -18,6 +18,7 @@ import com.norsumi.app.data.repo.RemoteLibraryRepository
 import com.norsumi.app.data.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -73,9 +74,11 @@ class AppContainer(private val app: Application) {
         }
     }
 
+    /** Each sign-in is asked about capture again: the yes, and anything still queued, may be of someone else. */
     suspend fun signIn(session: AuthSession) {
+        settings.resetCapture()
+        WorkManager.getInstance(app).cancelAllWorkByTag(CaptureScheduler.TAG_UPLOAD).await()
         this.session.onSession(session)
-        runCatching { settings.current.let { if (it.autoCapture) scheduler.arm() } }
     }
 
     suspend fun signOut() {
@@ -93,14 +96,11 @@ class AppContainer(private val app: Application) {
      */
     suspend fun deleteAccount(password: String?) {
         api.deleteMe(password)
-        clearLocalSession()
-        settings.setAutoCapture(false)
-        settings.setInstantCapture(false)
-        settings.setPermissionsOnboarded(false)
-        settings.setWatermark(0)
-        settings.clearCleanupKept()
-        settings.setLastCleanupAt(0)
-        withContext(Dispatchers.IO) {
+        // The dialog that called this goes away with the session, and must not take the rest with it.
+        withContext(NonCancellable + Dispatchers.IO) {
+            clearLocalSession()
+            settings.clearCleanupKept()
+            settings.setLastCleanupAt(0)
             app.filesDir.resolve("share-queue").deleteRecursively()
             app.cacheDir.resolve("shared-out").deleteRecursively()
             app.cacheDir.resolve("images").deleteRecursively()
@@ -113,7 +113,7 @@ class AppContainer(private val app: Application) {
         store.reset()
         WorkManager.getInstance(app).cancelAllWorkByTag(CaptureScheduler.TAG_UPLOAD)
         scheduler.disarm()
-        InstantCaptureService.stop(app)
+        settings.resetCapture()
         return token
     }
 

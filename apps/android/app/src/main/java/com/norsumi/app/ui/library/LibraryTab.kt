@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.norsumi.app.DebugTools
 import com.norsumi.app.capture.MediaAccess
 import com.norsumi.app.capture.MediaPermissions
 import com.norsumi.app.capture.QueueStatus
@@ -105,8 +106,8 @@ fun LibraryTab(bottom: PaddingValues, onOpenItem: (String) -> Unit, onOpenPermis
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 when {
-                                    settings.demoMode -> "Demo mode · sample content"
-                                    settings.autoCapture -> "Auto-capture is on"
+                                    settings.demoMode -> DebugTools.demoLabel
+                                    settings.autoCapture && settings.captureConsented -> "Auto-capture is on"
                                     else -> "Auto-capture is off"
                                 },
                                 style = MaterialTheme.typography.bodySmall, color = colors.muted,
@@ -115,10 +116,14 @@ fun LibraryTab(bottom: PaddingValues, onOpenItem: (String) -> Unit, onOpenPermis
                         }
                     }
                 }
-                if (!settings.demoMode && settings.autoCapture && mediaAccess != MediaAccess.Full) {
+                if (!settings.demoMode && settings.autoCapture && (mediaAccess != MediaAccess.Full || !settings.captureConsented)) {
                     item(key = "perm", span = StaggeredGridItemSpan.FullLine, contentType = "banner") {
                         Banner(
-                            if (mediaAccess == MediaAccess.Partial) "Allow all photos so new screenshots are captured." else "Photo access is off, so screenshots aren't captured.",
+                            when {
+                                !settings.captureConsented -> "Auto-capture is paused. Review what norsumi sends to turn it back on."
+                                mediaAccess == MediaAccess.Partial -> "Allow all photos so new screenshots are captured."
+                                else -> "Photo access is off, so screenshots aren't captured."
+                            },
                             onOpenPermissions,
                         )
                     }

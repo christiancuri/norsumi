@@ -30,7 +30,9 @@ export JAVA_HOME=/path/to/jdk-17
 ./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:testDebugUnitTest      # unit tests
 ./gradlew :app:lintDebug              # lint
-./gradlew dist                        # signed release APK -> dist/norsumi-<version>.apk
+./gradlew dist                        # signed release APK -> dist/norsumi-<version>.apk, to test with adb
+./gradlew playBundle                  # bundle for Google Play -> dist/norsumi-<version>.aab
+store/build.sh                        # pictures of the store listing, from the real screens
 
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -68,7 +70,9 @@ keyPassword=…
 ```
 
 If the file is missing, release builds fall back to the debug key and `./gradlew dist` prints a
-warning. Keystores and properties files never belong in the repository (see `.gitignore`).
+warning. `./gradlew playBundle` fails instead. For the store, this key only
+proves the upload is ours: Google signs what people install. The way to the store is in
+[docs/google-play.md](../../docs/google-play.md). Keystores and properties files never belong in the repository (see `.gitignore`).
 
 Release builds run R8 with resource shrinking. `proguard-rules.pro` keeps the kotlinx.serialization
 serializers that the API models and navigation routes need.
@@ -132,22 +136,22 @@ separate data.
    moment. To upload older screenshots, use **Settings › Import last 20 screenshots**.
 4. **Upload.** Each file gets a unique `UploadWorker` (`upload:<clientId>`, `KEEP`), so a file is
    never queued twice. The worker needs a network (unmetered with **Wi-Fi only**), retries with
-   exponential backoff, runs expedited with a progress notification, and streams the content URI
+   exponential backoff, runs expedited on Android 12+, and streams the content URI
    into a multipart `POST /api/items/upload`. The file is never loaded into memory. It sends
    `kind=screenshot`, `capturedAt`, and `clientId = mediastore:<_ID>:<DATE_ADDED>`, so the server can
    deduplicate. The Library header and Settings show the queue state ("Uploading 2…").
-5. **Instant capture (optional).** A foreground service of type `specialUse` keeps a
-   `ContentObserver` on MediaStore and queues uploads within about a second. It shows a silent,
-   minimum-importance notification. Android only allows starting it while the app is in the
-   foreground (when you turn it on, or on app resume) or at boot.
+5. **Consent.** Nothing is captured before a yes on `ConsentScreen`, which comes before the photo permission
+   (Google Play requires it). A new meaning needs a new `CONSENT_VERSION`; a new server asks again.
+
+There is no foreground service and no notification: Play asks for a declaration and a video of each.
 
 ### Limits
 
-- Without Instant capture, JobScheduler decides when the trigger runs. Usually that's within seconds
+- JobScheduler decides when the trigger runs. Usually that's within seconds
   to a minute, but Doze and App Standby buckets can delay it longer.
 - Samsung's battery management can put apps it considers unused into "sleeping apps", which delays or
-  stops background work. Onboarding offers the battery-optimization exemption. On Samsung, also
-  check **Settings › Battery › Background usage limits**, and keep norsumi out of "Deep sleeping apps".
+  stops background work. Onboarding links to the app settings, where Battery can be set to
+  Unrestricted. On Samsung, also check **Settings › Battery › Background usage limits**, and keep norsumi out of "Deep sleeping apps".
 - Android 14+ "Select photos" (partial access) hides new screenshots. The app detects this and asks
   for "Allow all".
 - Images larger than 25 MB, or in formats other than PNG, JPEG, WebP or HEIC, are skipped (the API
@@ -186,11 +190,7 @@ confirms the share and closes itself.
 |---|---|
 | `READ_MEDIA_IMAGES` (API 33+), `READ_EXTERNAL_STORAGE` (≤ 32) | Notice new screenshots. Only screenshot files are ever uploaded. |
 | `READ_MEDIA_VISUAL_USER_SELECTED` | Detect Android 14+ partial access, so the app can explain why "Allow all" is needed. |
-| `POST_NOTIFICATIONS` | Upload progress and the Instant capture indicator (optional). |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Expedited uploads run as WorkManager foreground work. |
-| `FOREGROUND_SERVICE_SPECIAL_USE` | Optional Instant capture service (subtype declared in the manifest). |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm capture after a reboot. |
-| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Offer the exemption that keeps background uploads on time (optional). |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Talk to the API, and wait for a network before uploading. |
 
 ## Code map
@@ -203,7 +203,7 @@ app/src/main/java/com/norsumi/app/
   data/auth       SessionManager, Keystore-encrypted TokenStore
   data/settings   DataStore preferences
   data/repo       LibraryRepository (remote + debug demo implementation)
-  capture/        detection, MediaStore scanner, workers, instant service, boot receiver
+  capture/        detection, MediaStore scanner, workers, boot receiver
   cleanup/        cleanup deck: pairs phone files with library items (pure, unit tested)
   share/          share parsing, ShareActivity, ShareWorker
   ui/             theme, components, onboarding, home tabs, detail, categories, search, settings
@@ -212,5 +212,4 @@ app/src/main/java/com/norsumi/app/
 ## Brand assets
 
 The launcher icon layers come from `brand/android/` at the repository root. The in-app mark
-(`res/drawable/ic_elephant_mark.xml`) and the notification icon (`ic_stat_norsumi.xml`) are converted
-from `brand/mark.svg`. When the brand changes, copy those files again rather than redrawing them.
+(`res/drawable/ic_elephant_mark.xml`) is converted from `brand/mark.svg`. When the brand changes, copy it again rather than redrawing it.

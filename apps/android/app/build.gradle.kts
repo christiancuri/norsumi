@@ -26,8 +26,8 @@ android {
         applicationId = "com.norsumi.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.2.0"
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://norsumi.com\"")
         buildConfigField("String", "SOURCE_URL", "\"https://github.com/christiancuri/norsumi\"")
     }
@@ -78,7 +78,8 @@ android {
 
     dependenciesInfo {
         includeInApk = false
-        includeInBundle = false
+        // Google reads it to warn about vulnerable libraries.
+        includeInBundle = true
     }
 }
 
@@ -115,6 +116,30 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
+// The Play listing pictures: store/build.sh runs the real screens on this computer. Without -PstoreGraphics nothing here exists.
+if (providers.gradleProperty("storeGraphics").isPresent) {
+    android {
+        sourceSets.getByName("test").kotlin.directories.add(rootProject.file("store/src").path)
+        testOptions.unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                it.systemProperty("store.out", rootProject.file("store").path)
+                it.outputs.upToDateWhen { false }
+            }
+        }
+    }
+    dependencies {
+        testImplementation(libs.robolectric)
+        testImplementation(platform(libs.compose.bom))
+        testImplementation(libs.compose.ui.test.junit4)
+    }
+}
+
+val requireUploadKey = tasks.register("requireUploadKey") {
+    doLast { throw GradleException("No upload key: see \"Release\" in apps/android/README.md.") }
+}
+
 // `./gradlew dist` builds the release APK and copies it to dist/norsumi-<version>.apk.
 tasks.register<Copy>("dist") {
     val apkName = "norsumi-${android.defaultConfig.versionName}.apk"
@@ -132,4 +157,17 @@ tasks.register<Copy>("dist") {
             logger.warn("No release keystore found: the APK in dist/ is signed with the debug key.")
         }
     }
+}
+
+// `./gradlew playBundle` builds the bundle for Google Play, signed with the upload key, into dist/norsumi-<version>.aab.
+tasks.register<Copy>("playBundle") {
+    val bundleName = "norsumi-${android.defaultConfig.versionName}.aab"
+    group = "distribution"
+    description = "Builds the bundle for Google Play into dist/. Fails without the upload key."
+    if (hasReleaseKeystore) dependsOn("bundleRelease") else dependsOn(requireUploadKey)
+    from(layout.buildDirectory.dir("outputs/bundle/release")) {
+        include("*.aab")
+        rename { bundleName }
+    }
+    into(rootProject.layout.projectDirectory.dir("dist"))
 }

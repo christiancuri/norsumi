@@ -74,6 +74,7 @@ import com.norsumi.app.data.api.ApiException
 import com.norsumi.app.data.model.ServerInfo
 import com.norsumi.app.ui.LocalContainer
 import com.norsumi.app.ui.components.ElephantLogo
+import com.norsumi.app.ui.components.LegalLinks
 import com.norsumi.app.ui.theme.NorsumiTheme
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -248,6 +249,7 @@ fun AuthScreen(register: Boolean, onBack: () -> Unit, onSignedIn: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall, color = colors.muted,
                 )
             }
+            LegalLinks()
             Spacer(Modifier.height(8.dp))
         }
     }

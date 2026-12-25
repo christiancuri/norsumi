@@ -4,10 +4,15 @@ import { Link } from 'react-router';
 import { LandingFooter } from 'src/components/landing/landing-footer';
 import { LandingNav } from 'src/components/landing/landing-nav';
 
-export const LAST_UPDATED = 'November 27, 2026';
-export const CONTACT_URL = 'https://github.com/christiancuri/norsumi/issues';
+export const LAST_UPDATED = 'December 25, 2026';
+const CONTACT_EMAIL = 'contato@firebolt.solutions';
 
-/** Shared shell for the Privacy Policy and Terms of Service. */
+/** Who runs norsumi, and where every privacy or account request goes. */
+export function ContactEmail() {
+  return <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+}
+
+/** Shared shell for the Privacy Policy, Terms of Service and account deletion. */
 export function LegalPage({
   eyebrow,
   title,
@@ -54,6 +59,10 @@ export function LegalPage({
             See also our{' '}
             <Link to="/privacy" className="text-primary hover:underline">
               Privacy Policy
+            </Link>
+            ,{' '}
+            <Link to="/delete-account" className="text-primary hover:underline">
+              how to delete your account
             </Link>{' '}
             and{' '}
             <Link to="/terms" className="text-primary hover:underline">

@@ -37,13 +37,12 @@ The fastest way is the hosted cloud at **[norsumi.com](https://norsumi.com)**: n
 
 **Permissions, and why:**
 
-- **Photos access** lets the app notice new screenshots. Only files in your Screenshots folder are ever uploaded, never the rest of your photos. Turning auto-capture on starts from that moment; nothing from your history is uploaded unless you import it.
-- **Notifications** (optional) show upload progress and the Instant capture indicator.
-- **Battery exemption** (optional) keeps background uploads on time on phones that delay background work, Samsung especially.
+- **Photos access** lets the app notice new screenshots. Only screenshots are ever uploaded, never the rest of your photos. Turning auto-capture on starts from that moment; nothing from your history is uploaded unless you import it.
+- **Unrestricted battery** (optional, in the Android settings) keeps uploads on time on phones that delay background work, Samsung especially.
 
 ## Features
 
-- **Auto-capture.** Every new screenshot is detected and uploaded in the background, even when the app is closed. Turn on Instant capture to have it within a second, or import your last 20 screenshots in one tap.
+- **Auto-capture.** Every new screenshot is detected and uploaded in the background, even when the app is closed. You can also import your last 20 screenshots in one tap.
 - **Share from any app.** Send a link, some text or up to 20 images to norsumi from the share sheet. A link becomes a link card, plain text becomes a note, and it works offline: shares wait for a network.
 - **An AI library that files itself.** Each item gets a title, a summary, tags and its source, and lands in a two-level library by source and topic: _Instagram › Restaurants_, _X › AI_, _Web › Programming_. The AI reuses your existing categories instead of inventing near-duplicates.
 - **Entities that act.** Places, accounts, products, books, events, prices and links are pulled out of each screenshot as chips. A place opens in Google Maps, an account opens its profile, a link opens the site.
@@ -97,7 +96,7 @@ The fastest way is the hosted cloud at **[norsumi.com](https://norsumi.com)**: n
   </tr>
   <tr>
     <td><img src="docs/images/android-share.png" alt="Android share confirmation: Saved to norsumi, Link, norsumi will organize it, over the library where the new link is thinking"></td>
-    <td><img src="docs/images/android-onboarding.png" alt="Android onboarding: Let norsumi catch your screenshots, with cards for Photos access, Notifications and Run in background"></td>
+    <td><img src="docs/images/android-onboarding.png" alt="Android onboarding: Let norsumi catch your screenshots, with cards for Photos access and Run in background"></td>
     <td><img src="docs/images/web-mobile.png" alt="The web app on a phone: Your library with filter tabs, cards and a bottom navigation bar"></td>
   </tr>
   <tr>
@@ -123,7 +122,7 @@ flowchart LR
     H --> I["Web + Android<br/>hybrid search"]
 ```
 
-1. **Capture.** The Android app watches MediaStore for new files in your Screenshots folder (a WorkManager content trigger, or an optional foreground observer) and uploads each one once. Shares, drops and pastes go through the same API.
+1. **Capture.** The Android app watches MediaStore for new screenshots (with a WorkManager content trigger) and uploads each one once. Shares, drops and pastes go through the same API.
 2. **Store.** The API checks the file, removes duplicates, makes a thumbnail, and encrypts every blob with your data key before it is written to object storage. The item comes back right away as _pending_.
 3. **Understand.** A background worker sends the image (or the link's page text, or the note) to the AI with your current category tree and a strict JSON schema. It gets back the title, summary, source, category path, tags, entities and the text in the image.
 4. **Index.** Title, summary, tags and text are embedded for semantic search, and the item is marked _ready_. Your apps pick it up on their next refresh.

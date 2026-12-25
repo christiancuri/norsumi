@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import com.norsumi.app.data.settings.ThemeMode
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.norsumi.app.capture.InstantCaptureService
 import com.norsumi.app.ui.LocalContainer
 import com.norsumi.app.ui.NorsumiRoot
 import com.norsumi.app.ui.theme.NorsumiTheme
@@ -38,13 +37,5 @@ class MainActivity : ComponentActivity() {
                 NorsumiTheme(settings.theme) { NorsumiRoot() }
             }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Foreground services may only be started from the foreground; (re)start here if enabled.
-        val container = (application as NorsumiApplication).container
-        val s = container.settings.current
-        if (s.autoCapture && s.instantCapture && container.session.isSignedIn) InstantCaptureService.start(this)
     }
 }

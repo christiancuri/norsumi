@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.CloudUpload
@@ -74,6 +73,7 @@ import com.norsumi.app.capture.QueueStatus
 import com.norsumi.app.data.auth.AuthState
 import com.norsumi.app.data.settings.ThemeMode
 import com.norsumi.app.ui.LocalContainer
+import com.norsumi.app.ui.components.LegalLinks
 import com.norsumi.app.ui.components.BrandGradient
 import com.norsumi.app.ui.components.relativeTime
 import com.norsumi.app.ui.theme.NorsumiTheme
@@ -135,27 +135,24 @@ fun SettingsTab(bottom: PaddingValues, onOpenPermissions: () -> Unit, onOpenClea
                     settings.demoMode -> "Off in demo mode"
                     media == MediaAccess.Partial -> "Needs “Allow all” photo access"
                     media == MediaAccess.None -> "Needs photo access"
+                    !settings.captureConsented -> "Paused until you review what it sends"
                     else -> "New screenshots are uploaded and organized"
                 },
-                checked = settings.autoCapture && media == MediaAccess.Full,
+                checked = settings.autoCapture && settings.captureConsented && media == MediaAccess.Full,
                 enabled = !settings.demoMode,
             ) { on ->
                 scope.launch {
-                    if (on && media != MediaAccess.Full) onOpenPermissions()
+                    if (on && (media != MediaAccess.Full || !settings.captureConsented)) onOpenPermissions()
                     else if (on) container.capture.enable()
                     else container.capture.disable()
                 }
             }
-            ToggleRow(
-                Icons.Outlined.Bolt, "Instant capture",
-                "Uploads within a second using a quiet persistent notification. Off: within a minute or so.",
-                checked = settings.instantCapture, enabled = settings.autoCapture && !settings.demoMode,
-            ) { on -> scope.launch { container.capture.setInstant(on) } }
             ToggleRow(Icons.Outlined.Wifi, "Upload on Wi-Fi only", "Waits for an unmetered network", settings.wifiOnly) { on ->
                 scope.launch { container.settings.setWifiOnly(on) }
             }
             ActionRow(Icons.Outlined.History, "Import last 20 screenshots", "Already-saved ones are skipped") {
-                scope.launch {
+                if (!settings.demoMode && !settings.captureConsented) onOpenPermissions()
+                else scope.launch {
                     val n = container.capture.importLatest(20)
                     Toast.makeText(
                         context, if (n == 0) "No screenshots found (check photo access)" else context.resources.getQuantityString(R.plurals.screenshots_queued, n, n),
@@ -171,7 +168,7 @@ fun SettingsTab(bottom: PaddingValues, onOpenPermissions: () -> Unit, onOpenClea
                 },
                 onClick = if (queue.failed > 0) ({ container.scheduler.pruneFinished() }) else null,
             )
-            ActionRow(Icons.Outlined.Lock, "Permissions", "Photos, notifications and background", onClick = onOpenPermissions)
+            ActionRow(Icons.Outlined.Lock, "Permissions", "Photos and background", onClick = onOpenPermissions)
         }
 
         Section("Storage") {
@@ -208,6 +205,7 @@ fun SettingsTab(bottom: PaddingValues, onOpenPermissions: () -> Unit, onOpenClea
             ActionRow(Icons.AutoMirrored.Outlined.OpenInNew, "norsumi is open source", "Source code, issues and self-hosting guide") {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.SOURCE_URL)))
             }
+            LegalLinks()
             ActionRow(Icons.Outlined.Info, "Version", "${BuildConfig.VERSION_NAME}${if (BuildConfig.DEBUG) " (debug)" else ""}")
         }
 

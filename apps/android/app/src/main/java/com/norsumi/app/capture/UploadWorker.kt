@@ -1,12 +1,10 @@
 package com.norsumi.app.capture
 
 import android.content.Context
-import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
-import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import com.norsumi.app.NorsumiApplication
 import com.norsumi.app.data.api.ApiException
@@ -21,15 +19,15 @@ import java.io.IOException
 /** Streams one file to `POST /api/items/upload`. Unique per file (see [CaptureScheduler.enqueueUpload]). */
 class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun getForegroundInfo(): ForegroundInfo =
-        ForegroundInfo(Notifications.ID_UPLOAD, Notifications.upload(applicationContext, null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val container = (applicationContext as NorsumiApplication).container
         val uri = inputData.getString(KEY_URI)?.toUri() ?: return@withContext Result.failure()
         val deleteAfter = inputData.getBoolean(KEY_DELETE_AFTER, false)
         container.session.awaitReady()
         if (!container.session.isSignedIn) return@withContext Result.failure()
+        // Found by the app on the phone, not shared by hand: it needs the yes that is valid now.
+        val found = inputData.getString(KEY_CLIENT_ID)?.startsWith(Screenshots.CLIENT_ID_PREFIX) == true
+        if (found && !container.settings.current.captureConsented) return@withContext Result.failure()
 
         val body = ContentUriRequestBody(
             applicationContext.contentResolver, uri,

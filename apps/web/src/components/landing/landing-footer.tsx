@@ -37,6 +37,9 @@ export function LandingFooter() {
             <Link to="/terms" className={linkClass}>
               Terms of Service
             </Link>
+            <Link to="/delete-account" className={linkClass}>
+              Delete account
+            </Link>
           </Group>
           <Group title="Account">
             <Link to="/login" className={linkClass}>

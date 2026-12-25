@@ -18,8 +18,10 @@ import java.io.File
 internal class DemoImages(context: Context) {
     private val dir = File(context.cacheDir, "demo").apply { mkdirs() }
 
-    fun screenshot(name: String, accent: String, headline: String, dark: Boolean = false, w: Int = 540, h: Int = 1170): String =
-        render("$name-${headline.hashCode().toUInt()}-${w}x$h.png") { canvas ->
+    fun screenshot(
+        name: String, accent: String, art: String, headline: String, body: String, dark: Boolean = false, w: Int = 540, h: Int = 1170,
+    ): String =
+        render("$name-${(art + headline + body).hashCode().toUInt()}-${w}x$h.png") { canvas ->
             val accentColor = Color.parseColor(accent)
             val bg = if (dark) Color.parseColor("#0E1016") else Color.parseColor("#FAFAFC")
             val fg = if (dark) Color.parseColor("#F2F3F7") else Color.parseColor("#14161F")
@@ -34,7 +36,7 @@ internal class DemoImages(context: Context) {
             p.color = accentColor
             canvas.drawCircle(52f, 100f, 26f, p)
             p.color = fg; p.textSize = 26f
-            canvas.drawText(name.replaceFirstChar { it.uppercase() }, 94f, 110f, p)
+            canvas.drawText(name, 94f, 110f, p)
             // Hero image block.
             val hero = RectF(20f, 150f, w - 20f, h * 0.52f)
             p.shader = LinearGradient(hero.left, hero.top, hero.right, hero.bottom, accentColor, shade(accentColor, 0.45f), Shader.TileMode.CLAMP)
@@ -42,18 +44,20 @@ internal class DemoImages(context: Context) {
             p.shader = null
             p.color = Color.argb(70, 255, 255, 255)
             canvas.drawCircle(hero.right - 120f, hero.top + 140f, 90f, p)
+            canvas.save()
+            canvas.clipRect(hero)
             canvas.drawCircle(hero.left + 110f, hero.bottom - 60f, 140f, p)
+            canvas.restore()
+            p.color = Color.BLACK; p.textSize = 170f; p.textAlign = Paint.Align.CENTER
+            canvas.drawText(art, hero.centerX(), hero.centerY() + 60f, p)
+            p.textAlign = Paint.Align.LEFT
             // Headline.
             p.color = fg; p.textSize = 40f; p.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
             var y = hero.bottom + 70f
             wrap(headline, p, w - 60f).take(3).forEach { line -> canvas.drawText(line, 30f, y, p); y += 50f }
-            // Body lines.
-            p.color = muted
-            repeat(7) { i ->
-                val right = if (i % 3 == 2) w * 0.55f else w - 30f
-                canvas.drawRoundRect(RectF(30f, y, right, y + 18f), 9f, 9f, p)
-                y += 36f
-            }
+            p.color = Color.argb(190, Color.red(fg), Color.green(fg), Color.blue(fg)); p.textSize = 25f; p.typeface = Typeface.DEFAULT
+            y += 6f
+            wrap(body, p, w - 60f).takeWhile { y < h - 170f }.forEach { line -> canvas.drawText(line, 30f, y, p); y += 37f }
             // Action row.
             p.color = accentColor
             canvas.drawRoundRect(RectF(30f, h - 140f, w * 0.6f, h - 76f), 32f, 32f, p)

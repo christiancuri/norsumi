@@ -1,0 +1,44 @@
+O norsumi organiza os prints do seu celular. Ele percebe cada print que você faz, lê a imagem com IA, dá um título e um resumo e guarda por assunto. Quando há prints demais, ele ajuda você a limpar, no celular e na sua biblioteca de uma vez.
+
+TODOS OS SEUS PRINTS EM ORDEM
+• Captura automática: ative e cada print vai para a sua biblioteca, mesmo com o app fechado.
+• Cada um ganha título, resumo, etiquetas e uma categoria, como Restaurantes, Viagem ou Receitas.
+• Lugares, contas, preços e datas da imagem viram botões. Toque em um lugar para abrir no mapa.
+• O texto dentro das imagens pode ser pesquisado e copiado.
+
+ENCONTRE DE NOVO
+• Pesquise pelo que você lembra, como “aquela pizzaria” ou “a viagem das dunas”.
+• Navegue por categoria ou marque seus favoritos.
+• Mude qualquer título, etiqueta ou categoria. O que você muda fica.
+
+LIMPE O CELULAR
+• Veja seus prints um a um. Deslize para a direita para manter e para a esquerda para apagar.
+• Apaga do celular e da sua biblioteca do norsumi juntos.
+• Nada é apagado antes de você revisar a lista e confirmar no aviso do Android.
+• O que você manteve não aparece de novo.
+• Ou segure um item da biblioteca para selecionar e apagar vários.
+
+ALÉM DOS PRINTS
+• Compartilhe links, textos e imagens de qualquer app com o norsumi.
+• Escreva notas.
+• Abra a mesma biblioteca no navegador, em norsumi.com.
+
+O QUE ACONTECE COM AS SUAS IMAGENS
+• Antes de procurar prints no celular, uma tela explica o que o norsumi lê e envia, e pede a sua concordância.
+• Só os prints, e o que você mesmo compartilha, vão para o nosso servidor. Suas outras fotos nunca são abertas nem enviadas.
+• Serviços de IA leem as imagens para descrevê-las. Eles não podem guardá-las nem treinar com elas.
+• Os arquivos ficam criptografados. Não é criptografia de ponta a ponta: nosso servidor tem a chave, porque precisa abrir a imagem para mostrá-la a você e para a IA ler.
+• Sem anúncios e sem rastreadores.
+• Apague um item, ou a conta com tudo o que há nela, no app ou em norsumi.com/delete-account.
+
+POR QUE ELE PEDE ACESSO ÀS SUAS FOTOS
+Encontrar sozinho cada print novo, e mostrar todos para você limpar, é o que o norsumi faz. Escolher uma foto de cada vez não permitiria nenhuma das duas coisas. Se preferir não dar acesso, você ainda pode compartilhar imagens de qualquer app com o norsumi.
+
+BOM SABER
+• É preciso ter uma conta gratuita e internet.
+• O app está em inglês. Ele lê prints em vários idiomas.
+• A IA erra. Confira o que for importante.
+• A limpeza apaga arquivos do celular no Android 11 ou mais novo.
+• Código aberto: github.com/christiancuri/norsumi
+
+Política de privacidade: norsumi.com/privacy

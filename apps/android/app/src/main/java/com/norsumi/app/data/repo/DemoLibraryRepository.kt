@@ -172,104 +172,104 @@ class DemoLibraryRepository(context: Context) : BaseLibraryRepository() {
     }
 
     private fun seed() {
-        val ig = cat("Instagram", "📸", "rose", description = "Posts and reels you saved from Instagram")
-        val igFood = cat("Restaurants", "🍝", "orange", ig, "Places to eat, from pizza to omakase")
-        val igTravel = cat("Travel", "✈️", "sky", ig, "Trips and spots to visit")
-        val x = cat("X", "🐦", "slate", description = "Threads and posts from X")
-        val xAi = cat("AI", "🤖", "violet", x, "Models, papers and prompts")
-        val xDesign = cat("Design", "🎨", "fuchsia", x)
+        // Everything here is invented: it also shows up in the store listing.
+        val social = cat("Social", "📸", "rose", description = "Posts and reels you saved")
+        val food = cat("Restaurants", "🍝", "orange", social, "Places to eat, from pizza to omakase")
+        val travel = cat("Travel", "✈️", "sky", social, "Trips and spots to visit")
+        val forum = cat("Forums", "🗞️", "slate", description = "Threads worth reading again")
+        val ai = cat("AI", "🤖", "violet", forum, "Models, papers and prompts")
+        val design = cat("Design", "🎨", "fuchsia", forum)
         val web = cat("Web", "🌐", "blue", description = "Articles and sites")
-        val webDev = cat("Dev", "🛠️", "teal", web, "Libraries, repos and docs")
-        val wa = cat("WhatsApp", "💬", "emerald", description = "Chats worth remembering")
-        val waPlans = cat("Plans", "🗓️", "lime", wa)
+        val dev = cat("Dev", "🛠️", "teal", web, "Libraries, repos and docs")
+        val recipes = cat("Recipes", "🍲", "amber", web, "Things to cook")
+        val chats = cat("Chats", "💬", "emerald", description = "Messages worth remembering")
+        val plans = cat("Plans", "🗓️", "lime", chats)
         val notes = cat("Notes", "📝", "amber")
-        cat("Ideas", "💡", "amber", notes)
+        val ideas = cat("Ideas", "💡", "amber", notes)
 
         var minutes = 0L
         fun ts() = Instant.now().minus(minutes.also { minutes += 97 }, ChronoUnit.MINUTES).toString()
         fun shot(
-            app: String, accent: String, headline: String, title: String, summary: String, cat: String, tags: List<String>,
+            app: String, accent: String, art: String, headline: String, title: String, summary: String, cat: String, tags: List<String>,
             entities: List<ItemEntity> = emptyList(), dark: Boolean = false, h: Int = 1170, fav: Boolean = false,
             status: ItemStatus = ItemStatus.Ready,
         ) {
-            val url = images.screenshot(app, accent, headline, dark, h = h)
+            val url = images.screenshot(app, accent, art, headline, summary, dark, h = h)
             items += Item(
                 id = newId(), kind = ItemKind.Screenshot, status = status,
-                title = if (status.isWorking) "" else title, summary = if (status.isWorking) "" else summary, source = app.replaceFirstChar { it.uppercase() },
+                title = if (status.isWorking) "" else title, summary = if (status.isWorking) "" else summary, source = app,
                 categoryId = if (status.isWorking) null else cat, categoryPath = if (status.isWorking) emptyList() else pathOf(cat), tags = tags, entities = entities,
                 text = "$headline\n$summary", image = ItemImage(540, h, accent, "image/png", 120_000, url, url), favorite = fav,
                 capturedAt = ts(), createdAt = now(), updatedAt = now(),
             )
         }
 
-        shot("instagram", "#E1306C", "New in town", "", "", igFood, emptyList(), status = ItemStatus.Processing)
         shot(
-            "instagram", "#F97316", "The best pizza in São Paulo", "Bráz Elettrica — wood-fired pizza",
-            "A Neapolitan-style pizzeria in Pinheiros praised for its margherita and long natural fermentation.", igFood,
-            listOf("pizza", "são paulo", "dinner"),
+            "Social", "#F97316", "🍕", "The pizza worth crossing town for", "Forno Aurora: wood-fired pizza",
+            "A small pizzeria praised for its margherita and long natural fermentation. Go early, there is always a line.", food,
+            listOf("pizza", "dinner"),
             listOf(
-                ItemEntity("place", "Bráz Elettrica", "R. Vupabussu, 271 — Pinheiros", "https://maps.google.com/?q=Br%C3%A1z+Elettrica"),
-                ItemEntity("account", "@brazelettrica", null, "https://instagram.com/brazelettrica"),
+                ItemEntity("place", "Forno Aurora", "Rua das Figueiras, 120", "https://maps.google.com/?q=Forno+Aurora"),
+                ItemEntity("account", "@forno.aurora", null, null),
                 ItemEntity("price", "R$ 89", "per pizza", null),
             ),
             fav = true,
         )
         shot(
-            "x", "#7C3AED", "A thread on small language models", "Why small models are catching up",
-            "A thread comparing distilled 3B models against frontier models on everyday tasks, with benchmark charts.", xAi,
-            listOf("llm", "benchmarks"), listOf(ItemEntity("account", "@karpathy", null, "https://x.com/karpathy")), dark = true, h = 980,
+            "Forums", "#7C3AED", "🤖", "Small models are catching up", "Why small language models are catching up",
+            "A thread comparing small distilled models with large ones on everyday tasks, with charts.", ai,
+            listOf("ai", "benchmarks"), dark = true, h = 980,
+        )
+        shot(
+            "Social", "#0EA5E9", "🏝️", "Lagoons in the dunes", "Lençóis Maranhenses lagoons",
+            "The lagoons are full from June to September. Fly into São Luís, then four hours by road.", travel,
+            listOf("brazil", "travel", "dunes"),
+            listOf(ItemEntity("place", "Lençóis Maranhenses", "Maranhão, Brazil", "https://maps.google.com/?q=Len%C3%A7%C3%B3is+Maranhenses")), h = 1080,
         )
         items += Item(
-            id = newId(), kind = ItemKind.Link, title = "Jetpack Compose performance best practices",
-            summary = "Stable keys, contentType, deferred reads and baseline profiles: a checklist for 120Hz lists.",
-            source = "developer.android.com", categoryId = webDev, categoryPath = pathOf(webDev), tags = listOf("android", "compose"),
+            id = newId(), kind = ItemKind.Note, title = "Gift ideas for Ana",
+            summary = "A short list of birthday gift ideas.", categoryId = ideas, categoryPath = pathOf(ideas), tags = listOf("gifts"),
+            text = "Gift ideas for Ana\nFilm camera\nCeramics class for two\nThat bookstore downtown",
+            capturedAt = ts(), updatedAt = now(),
+        )
+        shot(
+            "Web", "#DC2626", "🍲", "Tomato soup in 30 minutes", "Roasted tomato soup",
+            "Roast tomatoes, garlic and onion at 220 °C, then blend with basil and a little cream.", recipes,
+            listOf("recipe", "soup"), h = 1000,
+        )
+        shot(
+            "Chats", "#16A34A", "🥾", "Saturday: trail at 7am", "Saturday hike with the group",
+            "Meet at the park entrance at 7am. Bring water and sunscreen. Two cars are going.", plans,
+            listOf("hike", "weekend"), listOf(ItemEntity("date", "Saturday 7:00", null, null)), dark = true, h = 900,
+        )
+        items += Item(
+            id = newId(), kind = ItemKind.Link, title = "Smooth lists: a checklist",
+            summary = "Stable keys, content types and deferred reads: what to check when a list stutters.",
+            source = "devnotes.example", categoryId = dev, categoryPath = pathOf(dev), tags = listOf("android", "performance"),
             link = ItemLink(
-                "https://developer.android.com/develop/ui/compose/performance", "developer.android.com", "Android Developers",
-                "Compose performance", "Follow these best practices", null, images.cover("compose", "#3DDC84"),
+                "https://devnotes.example/lists", "devnotes.example", "Dev Notes",
+                "Smooth lists", "What to check when a list stutters", null, images.cover("lists", "#0D9488"),
             ),
             capturedAt = ts(), updatedAt = now(),
         )
         shot(
-            "instagram", "#0EA5E9", "Lençóis Maranhenses in July", "Lençóis Maranhenses lagoons",
-            "Best time to visit is June–September when the lagoons are full. Fly into São Luís, then 4h to Barreirinhas.", igTravel,
-            listOf("brazil", "travel", "dunes"), listOf(ItemEntity("place", "Lençóis Maranhenses", "Maranhão, Brazil", "https://maps.google.com/?q=Len%C3%A7%C3%B3is+Maranhenses")), h = 1080,
-        )
-        items += Item(
-            id = newId(), kind = ItemKind.Note, title = "Gift ideas for Ana",
-            summary = "A short list of birthday gift ideas.", categoryId = categories.first { it.name == "Ideas" }.id,
-            categoryPath = pathOf(categories.first { it.name == "Ideas" }.id), tags = listOf("gifts"),
-            text = "Gift ideas for Ana\nFilm camera (Olympus mu-ii)\nCeramics class for two\nThat bookstore in Vila Madalena",
-            capturedAt = ts(), updatedAt = now(),
+            "Forums", "#DB2777", "🎨", "A type scale that sings", "A modular type scale for product UI",
+            "A 1.25 scale with tight tracking for large sizes and tabular numbers.", design,
+            listOf("typography", "design systems"), h = 820,
         )
         shot(
-            "whatsapp", "#16A34A", "Saturday: trail at 7am", "Saturday hike — Pico do Jaraguá",
-            "Group plan: meet at the park entrance at 7am, bring water and sunscreen. Carpool from Lapa.", waPlans,
-            listOf("hike", "weekend"), listOf(ItemEntity("date", "Saturday 7:00", null, null)), dark = true, h = 900,
-        )
-        shot(
-            "x", "#DB2777", "Type scale that sings", "A modular type scale for product UI",
-            "Designer shares a 1.25 type scale with tight tracking for display sizes and tabular numbers.", xDesign,
-            listOf("typography", "design systems"), h = 760,
-        )
-        items += Item(
-            id = newId(), kind = ItemKind.Link, title = "kotlinx.serialization guide", summary = "Official guide covering polymorphism, JSON configuration and custom serializers.",
-            source = "github.com", categoryId = webDev, categoryPath = pathOf(webDev), tags = listOf("kotlin"),
-            link = ItemLink("https://github.com/Kotlin/kotlinx.serialization", "github.com", "GitHub", "Kotlin/kotlinx.serialization", null, null, null),
-            capturedAt = ts(), updatedAt = now(),
-        )
-        shot(
-            "instagram", "#B45309", "Omakase night", "Kinoshita omakase counter",
-            "Twelve-seat counter with a seasonal menu; reservations open on the first of each month.", igFood,
-            listOf("japanese", "special occasion"), listOf(ItemEntity("place", "Kinoshita", "Vila Nova Conceição", "https://maps.google.com/?q=Kinoshita")), h = 1170,
+            "Social", "#B45309", "🍣", "Omakase night", "Hoshi: twelve-seat omakase counter",
+            "A seasonal menu for twelve people a night. Reservations open on the first of each month.", food,
+            listOf("japanese", "special occasion"), listOf(ItemEntity("place", "Hoshi", "Rua do Lago, 45", "https://maps.google.com/?q=Hoshi")), h = 1170,
         )
         items += Item(
             id = newId(), kind = ItemKind.Note, title = "Reading list", summary = "Books to read next.",
-            categoryId = notes, categoryPath = pathOf(notes), text = "Reading list\nThe Design of Everyday Things\nPiranesi\nAn Elegant Puzzle",
+            categoryId = notes, categoryPath = pathOf(notes), text = "Reading list\nThe one about lighthouses\nThe short stories from Lisbon\nThe history of maps",
             capturedAt = ts(), updatedAt = now(), favorite = true,
         )
         shot(
-            "web", "#2563EB", "Ship small, ship often", "Notes on trunk-based development",
-            "Argues for short-lived branches and feature flags over long release trains.", web, listOf("engineering"), h = 1000,
+            "Web", "#2563EB", "🚢", "Ship small, ship often", "Notes on shipping in small steps",
+            "Argues for short-lived branches and feature flags over long release trains.", dev, listOf("engineering"), h = 1000,
         )
         items.sortByDescending { it.capturedAt }
     }

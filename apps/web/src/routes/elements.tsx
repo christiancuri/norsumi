@@ -55,6 +55,15 @@ export const TermsPage = Loadable(
   <ScreenFallback />,
 );
 
+export const DeleteAccountPage = Loadable(
+  lazy(() =>
+    import('./pages/legal/delete-account.page').then((m) => ({
+      default: m.DeleteAccountPage,
+    })),
+  ),
+  <ScreenFallback />,
+);
+
 export const AppShell = Loadable(
   lazy(() =>
     import('./layouts/app-shell').then((m) => ({ default: m.AppShell })),

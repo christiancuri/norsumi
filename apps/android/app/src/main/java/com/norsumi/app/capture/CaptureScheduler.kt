@@ -2,6 +2,7 @@ package com.norsumi.app.capture
 
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -13,6 +14,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
 import androidx.work.await
 import androidx.work.workDataOf
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +37,14 @@ data class UploadJob(
 
 data class QueueStatus(val uploading: Int, val waiting: Int, val failed: Int) {
     val active: Int get() = uploading + waiting
+}
+
+/**
+ * Asks the system to run the work right away. Only Android 12+ can do it without a foreground service,
+ * which the app does not have; older versions run it as normal work.
+ */
+fun <B : WorkRequest.Builder<B, *>> B.expedite() = apply {
+    if (Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
 }
 
 class CaptureScheduler(private val context: Context) {
@@ -76,7 +86,7 @@ class CaptureScheduler(private val context: Context) {
         .addTag(TAG_TRIGGER)
         .build()
 
-    fun enqueueUpload(job: UploadJob, wifiOnly: Boolean, expedited: Boolean = true) {
+    fun enqueueUpload(job: UploadJob, wifiOnly: Boolean) {
         val request = OneTimeWorkRequestBuilder<UploadWorker>()
             .setInputData(
                 workDataOf(
@@ -97,7 +107,7 @@ class CaptureScheduler(private val context: Context) {
             )
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .addTag(TAG_UPLOAD)
-            .apply { if (expedited && !wifiOnly) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
+            .apply { if (!wifiOnly) expedite() }
             .build()
         // One unique chain per file: re-detecting the same screenshot never uploads it twice.
         wm.enqueueUniqueWork(uploadName(job.clientId ?: job.uri.toString()), ExistingWorkPolicy.KEEP, request)
