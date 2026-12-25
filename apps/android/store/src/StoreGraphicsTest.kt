@@ -24,7 +24,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.norsumi.app.MainActivity
@@ -35,6 +35,7 @@ import java.io.File
 import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -83,34 +84,48 @@ class StoreGraphicsTest {
     fun listings() {
         val shots = linkedMapOf<String, Bitmap>()
         repeat(3) { settle() }
-        tap("Forno Aurora: wood-fired pizza")
-        shots["2-details"] = capture(dark = true) // The picture sits on black in both themes.
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        settle()
-        tap("Settings")
-        // Scrolled into view it can still be under the tab bar, so no touch.
-        rule.onNode(hasText("Clean up screenshots")).performSemanticsAction(SemanticsActions.OnClick)
-        repeat(2) { settle() }
-        shots["3-clean-up"] = capture()
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        settle()
-        tap("Categories")
-        shots["4-categories"] = capture()
-        tap("Search")
-        rule.onNode(hasSetTextAction()).performTextInput("pizza")
-        shots["5-search"] = capture()
-        // Not at the start: the pictures loaded then only show once the screen is drawn again.
-        tap("Library")
-        shots["1-library"] = capture()
-        runBlocking { container.settings.setTheme(ThemeMode.Dark) }
-        shots["6-library-dark"] = capture(dark = true)
+        // Twice: a picture often shows only the second time its screen is drawn. The second round replaces the first.
+        repeat(2) {
+            runBlocking { container.settings.setTheme(ThemeMode.Light) }
+            tap("Library")
+            shots["1-library"] = capture()
+            tap("Forno Aurora: wood-fired pizza")
+            shots["2-details"] = capture(dark = true) // The picture sits on black in both themes.
+            back()
+            tap("Settings")
+            // Scrolled into view it can still be under the tab bar, so no touch.
+            rule.onNode(hasText("Clean up screenshots")).performSemanticsAction(SemanticsActions.OnClick)
+            repeat(2) { settle() }
+            shots["3-clean-up"] = capture()
+            back()
+            tap("Categories")
+            shots["4-categories"] = capture()
+            tap("Search")
+            rule.onNode(hasSetTextAction()).performTextReplacement("pizza")
+            shots["5-search"] = capture()
+            tap("Library")
+            runBlocking { container.settings.setTheme(ThemeMode.Dark) }
+            shots["6-library-dark"] = capture(dark = true)
+        }
 
         // A screen that did not open leaves the one before in its place.
         assertEquals("Two shots show the same screen", shots.size, shots.values.distinctBy { it.pixels().contentHashCode() }.size)
+        // Until its picture loads, a card is one block of a strong color.
+        for ((name, shot) in shots) {
+            val block = shot.pixels().toList().groupingBy { it }.eachCount()
+                .filterKeys { maxOf(Color.red(it), Color.green(it), Color.blue(it)) - minOf(Color.red(it), Color.green(it), Color.blue(it)) > 120 }
+                .values.maxOrNull() ?: 0
+            assertTrue("A picture did not load in $name", block < 1080 * 1920 / 10)
+        }
         for (language in listOf("en-US", "pt-BR")) shots.forEach { (name, shot) -> save(shot, "$language/screenshots/$name.png", 1080, 1920) }
         val library = shots.getValue("1-library")
         save(feature(library, "Every screenshot,", "remembered.", "Named, filed and easy to find again."), "en-US/feature-graphic.png", 1024, 500)
         save(feature(library, "Todo print,", "lembrado.", "Com título, organizado e fácil de achar."), "pt-BR/feature-graphic.png", 1024, 500)
+    }
+
+    private fun back() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
     }
 
     private fun tap(text: String) {

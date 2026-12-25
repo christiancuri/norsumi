@@ -12,13 +12,9 @@ screenshot in the background, and showing all of them to clean up. The photo pic
 - without the permission the app still works: share images to it, write notes, use the library;
 - a consent screen comes before the permission (`ui/onboarding/ConsentScreen.kt`), and nothing is captured without a yes.
 
-Declaration text (READ_MEDIA_IMAGES):
+Declaration text (READ_MEDIA_IMAGES, limit 250):
 
-> norsumi is a screenshot organizer. Its core function is to find every new screenshot automatically, including while the
-> app is closed, and file it in the user's library. Its Clean up screen shows all screenshots on the device so the user can
-> review and delete them in bulk. The photo picker cannot do this: it only returns images picked by hand one session at a
-> time, cannot notice new ones, and cannot delete. Of the
-> images on the phone, only screenshots are opened or uploaded, and only after consent in the app.
+> Core function: organize screenshots. With consent, it finds each new screenshot by itself, even when closed, and lists all of them to review and delete in bulk. Pickers only return images chosen by hand: they can't detect new ones or delete.
 
 ## What the build no longer has
 
@@ -31,8 +27,8 @@ No foreground service (each type needs a declaration and a video), no notificati
 - [x] Privacy policy with Firebolt Solutions, contact, retention, deletion
 - [x] `/delete-account` page that works signed out
 - [x] `./gradlew playBundle`, texts and pictures in `apps/android/store`
-- [ ] Site deployed with those pages
-- [ ] Review account: `node apps/android/store/review-account.mjs` (the owner runs it and pastes the password)
+- [x] Site deployed with those pages
+- [x] Review account: `node apps/android/store/review-account.mjs` (the owner runs it and pastes the password)
 
 ## In Play Console
 
@@ -72,6 +68,7 @@ Collected, encrypted in transit, can be deleted, not shared (the companies in th
 | Name, email address, user IDs                                      | Yes      | App functionality, account management |
 | Photos                                                             | Optional | App functionality                     |
 | Other user-generated content (notes, links, text read from images) | Optional | App functionality                     |
+| Search text (In-app search history), not stored                    | Optional | App functionality                     |
 
 The IP address is used only to limit abuse and is not kept with the account.
 
