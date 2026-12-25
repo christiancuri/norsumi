@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.norsumi.app.BuildConfig
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +30,10 @@ data class AppSettings(
     val permissionsOnboarded: Boolean = false,
     /** Highest MediaStore `_ID` already considered by auto-capture. */
     val watermarkId: Long = 0,
+    /** Screenshots already kept in a cleanup, so the next one skips them (see [com.norsumi.app.cleanup.CleanupCard.keys]). */
+    val cleanupKept: Set<String> = emptySet(),
+    /** When the last cleanup was finished (epoch millis), 0 if never. */
+    val lastCleanupAt: Long = 0,
 )
 
 val Context.norsumiDataStore: DataStore<Preferences> by preferencesDataStore(name = "norsumi")
@@ -53,6 +58,11 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
     suspend fun setPermissionsOnboarded(done: Boolean) = dataStore.edit { it[PERMISSIONS_ONBOARDED] = done }
     suspend fun setWatermark(id: Long) = dataStore.edit { it[WATERMARK_ID] = id }
 
+    suspend fun addCleanupKept(keys: Set<String>) = dataStore.edit { it[CLEANUP_KEPT] = it[CLEANUP_KEPT].orEmpty() + keys }
+    suspend fun removeCleanupKept(keys: Set<String>) = dataStore.edit { it[CLEANUP_KEPT] = it[CLEANUP_KEPT].orEmpty() - keys }
+    suspend fun clearCleanupKept() = dataStore.edit { it.remove(CLEANUP_KEPT) }
+    suspend fun setLastCleanupAt(millis: Long) = dataStore.edit { it[LAST_CLEANUP_AT] = millis }
+
     /** Raw access for the token store, which shares the same file. */
     internal val store: DataStore<Preferences> get() = dataStore
 
@@ -65,6 +75,8 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
         demoMode = BuildConfig.DEBUG && (this[DEMO_MODE] ?: false),
         permissionsOnboarded = this[PERMISSIONS_ONBOARDED] ?: false,
         watermarkId = this[WATERMARK_ID] ?: 0,
+        cleanupKept = this[CLEANUP_KEPT].orEmpty(),
+        lastCleanupAt = this[LAST_CLEANUP_AT] ?: 0,
     )
 
     companion object {
@@ -76,6 +88,8 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
         private val DEMO_MODE = booleanPreferencesKey("demo_mode")
         private val PERMISSIONS_ONBOARDED = booleanPreferencesKey("permissions_onboarded")
         private val WATERMARK_ID = longPreferencesKey("watermark_id")
+        private val CLEANUP_KEPT = stringSetPreferencesKey("cleanup_kept")
+        private val LAST_CLEANUP_AT = longPreferencesKey("last_cleanup_at")
 
         /** Trims, adds https:// when no scheme is given and drops trailing slashes. */
         fun normalizeServerUrl(raw: String): String {

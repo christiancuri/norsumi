@@ -1,5 +1,6 @@
 package com.norsumi.app.data.repo
 
+import com.norsumi.app.data.api.ApiException
 import com.norsumi.app.data.model.Category
 import com.norsumi.app.data.model.CategoryPatch
 import com.norsumi.app.data.model.Item
@@ -8,6 +9,7 @@ import com.norsumi.app.data.model.LibraryStats
 import com.norsumi.app.data.model.prunableWhenEmpty
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +21,10 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import java.util.concurrent.ConcurrentHashMap
 
 /** Library-wide data every screen shares: the category tree and the stats. */
 data class LibraryMeta(
@@ -38,7 +43,7 @@ data class LibraryMeta(
  * - Any [LibraryChange] (edits, deletes, uploads, shares, category CRUD) refetches [meta].
  * - [onItemsSeen] spots items leaving pending/processing and refetches [meta], since the AI may
  *   have just created or filled a category.
- * - [delete] is optimistic: lists drop the item and counts drop at once; failures roll back by
+ * - [delete] and [deleteAll] are optimistic: lists drop the item and counts drop at once; failures roll back by
  *   refetching everything and report on [errors].
  */
 class LibraryStore(
@@ -66,10 +71,13 @@ class LibraryStore(
 
     /** Deletes in flight (item id → its category). Refetches that race them re-apply them. */
     private val pendingDeletes = mutableMapOf<String, String?>()
+
+    /** Items deleted (or being deleted) this session; ids are never reused. Failures leave the set. */
+    private val gone = mutableSetOf<String>()
     private val metaMutex = Mutex()
 
     init {
-        // Deletes go through [delete], which refreshes itself once the in-flight bookkeeping is done.
+        // Deletes go through [deleteAll], which refreshes itself once the in-flight bookkeeping is done.
         scope.launch { repoChanges.collect { if (it !is LibraryChange.Deleted) refreshMeta() } }
     }
 
@@ -106,6 +114,7 @@ class LibraryStore(
     /** Forget everything (sign-out, demo toggle). */
     fun reset() {
         synchronized(working) { working.clear() }
+        synchronized(gone) { gone.clear() }
         _meta.value = LibraryMeta()
         _version.update { it + 1 }
     }
@@ -127,33 +136,65 @@ class LibraryStore(
 
     suspend fun update(id: String, patch: ItemPatch): Item = repo().update(id, patch)
 
-    suspend fun delete(item: Item): Boolean {
+    suspend fun delete(item: Item): Boolean = deleteAll(listOf(item)).isEmpty()
+
+    /**
+     * Deletes [items] optimistically and returns the ids the server refused. Everything leaves the
+     * lists at once; categories and stats are refetched a single time at the end.
+     */
+    suspend fun deleteAll(items: List<Item>): Set<String> {
+        if (items.isEmpty()) return emptySet()
         val repo = repo()
-        // Optimistic: lists drop it now, counts follow. The repository's own event after a
-        // successful delete triggers the authoritative refetch.
-        local.tryEmit(LibraryChange.Deleted(item.id))
-        synchronized(pendingDeletes) { pendingDeletes[item.id] = item.categoryId }
+        val ids = items.mapTo(mutableSetOf()) { it.id }
+        synchronized(gone) { gone += ids }
+        // Optimistic: lists drop them now, counts follow.
+        local.tryEmit(LibraryChange.Deleted(ids))
+        synchronized(pendingDeletes) { items.forEach { pendingDeletes[it.id] = it.categoryId } }
         _meta.update { m ->
             m.copy(
-                categories = applyDelete(m.categories, item.categoryId),
-                stats = m.stats?.let { s -> s.copy(total = (s.total - 1).coerceAtLeast(0)) },
+                categories = items.fold(m.categories) { acc, item -> applyDelete(acc, item.categoryId) },
+                stats = m.stats?.let { s -> s.copy(total = (s.total - items.size).coerceAtLeast(0)) },
             )
         }
-        val ok = try {
-            repo.delete(item.id)
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            _errors.tryEmit("Couldn't delete: ${e.message ?: "error"}")
-            false
+        val failures = ConcurrentHashMap<String, String>()
+        try {
+            val slots = Semaphore(MAX_PARALLEL_DELETES)
+            coroutineScope {
+                items.forEach { item ->
+                    launch {
+                        slots.withPermit {
+                            try {
+                                repo.delete(item.id)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // Already deleted elsewhere is what we wanted.
+                                if ((e as? ApiException)?.status != 404) failures[item.id] = e.message ?: "error"
+                            } finally {
+                                synchronized(pendingDeletes) { pendingDeletes.remove(item.id) }
+                            }
+                        }
+                    }
+                }
+            }
         } finally {
-            synchronized(pendingDeletes) { pendingDeletes.remove(item.id) }
+            synchronized(pendingDeletes) { ids.forEach { pendingDeletes.remove(it) } }
         }
         // Authoritative refetch now that the server has answered; on failure it also rolls back.
-        if (ok) refreshMeta() else invalidateAll()
-        return ok
+        if (failures.isEmpty()) {
+            refreshMeta()
+        } else {
+            synchronized(gone) { gone -= failures.keys }
+            local.tryEmit(LibraryChange.Restored(failures.keys.toSet()))
+            val what = if (failures.size == 1) "Couldn't delete" else "Couldn't delete ${failures.size} items"
+            _errors.tryEmit("$what: ${failures.values.first()}")
+            invalidateAll()
+        }
+        return failures.keys.toSet()
     }
+
+    /** Drops deleted items from a fetched page: a refetch can race a delete still in flight. */
+    fun withoutDeleted(items: List<Item>): List<Item> = synchronized(gone) { items.filterNot { it.id in gone } }
 
     /** One item fewer in [categoryId], pruning it (and its parent) when the server would. */
     private fun applyDelete(categories: List<Category>, categoryId: String?): List<Category> {
@@ -190,5 +231,9 @@ class LibraryStore(
         }
         // Items in it became uncategorized.
         invalidateAll()
+    }
+
+    private companion object {
+        const val MAX_PARALLEL_DELETES = 4
     }
 }

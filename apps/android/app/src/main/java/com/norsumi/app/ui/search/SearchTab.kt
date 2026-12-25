@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.norsumi.app.ui.LocalContainer
 import com.norsumi.app.ui.components.ItemGrid
+import com.norsumi.app.ui.components.SelectionBar
 import com.norsumi.app.ui.library.ItemsViewModel
 import com.norsumi.app.ui.theme.NorsumiTheme
 
@@ -61,6 +62,7 @@ fun SearchTab(bottom: PaddingValues, onOpenItem: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (state.query.isEmpty()) focus.requestFocus() }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
             Modifier
@@ -99,6 +101,8 @@ fun SearchTab(bottom: PaddingValues, onOpenItem: (String) -> Unit) {
             onOpen = { onOpenItem(it.id) },
             onLoadMore = vm::loadMore,
             loading = state.loading && state.query.isNotBlank(),
+            selected = state.selected,
+            onToggleSelected = vm::toggleSelected,
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottom.calculateBottomPadding() + 24.dp),
         ) {
             if (state.query.isBlank()) {
@@ -130,5 +134,7 @@ fun SearchTab(bottom: PaddingValues, onOpenItem: (String) -> Unit) {
             }
         }
         }
+    }
+    SelectionBar(state, vm)
     }
 }

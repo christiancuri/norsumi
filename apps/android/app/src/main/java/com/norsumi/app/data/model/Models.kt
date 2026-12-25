@@ -155,6 +155,8 @@ data class Item(
     val favorite: Boolean = false,
     val archived: Boolean = false,
     val error: String? = null,
+    /** Device-side id sent on upload; see [com.norsumi.app.capture.Screenshots.clientId]. */
+    val clientId: String? = null,
     val capturedAt: String = "",
     val createdAt: String = "",
     val updatedAt: String = "",

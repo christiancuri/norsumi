@@ -1013,6 +1013,7 @@ export const seedItems: Item[] = SPECS.map((s, i) => {
     favorite: s.favorite ?? false,
     archived: s.archived ?? false,
     error: s.error ?? null,
+    clientId: null,
     capturedAt: iso(captured),
     createdAt: iso(created),
     updatedAt: iso(Math.min(updated, NOW)),

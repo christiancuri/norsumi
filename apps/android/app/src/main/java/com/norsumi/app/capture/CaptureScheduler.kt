@@ -13,6 +13,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.await
 import androidx.work.workDataOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -99,8 +100,15 @@ class CaptureScheduler(private val context: Context) {
             .apply { if (expedited && !wifiOnly) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
             .build()
         // One unique chain per file: re-detecting the same screenshot never uploads it twice.
-        wm.enqueueUniqueWork("upload:${job.clientId ?: job.uri}", ExistingWorkPolicy.KEEP, request)
+        wm.enqueueUniqueWork(uploadName(job.clientId ?: job.uri.toString()), ExistingWorkPolicy.KEEP, request)
     }
+
+    /** Drops the queued upload of a file that is being deleted. */
+    suspend fun cancelUpload(clientId: String) {
+        wm.cancelUniqueWork(uploadName(clientId)).await()
+    }
+
+    private fun uploadName(id: String) = "upload:$id"
 
     val queue: Flow<QueueStatus> = wm.getWorkInfosByTagFlow(TAG_UPLOAD).map { infos ->
         QueueStatus(

@@ -106,6 +106,8 @@ stats, and the invalidation bus. Screens don't keep their own copies.
 - `invalidateAll()` bumps a version that every list and detail screen follows. It runs when the app
   returns to the foreground (`ProcessLifecycleOwner` ON_START) and when you switch back to a tab.
 - Library, Categories, Category, Search and Item detail all support pull-to-refresh.
+- Item grids support multi-select: a long press starts it, taps toggle. `LibraryStore.deleteAll`
+  deletes the batch with a few requests in parallel, and only what the server refused comes back.
 - Deletes are optimistic: the item disappears and counts drop at once. If the server refuses, the
   store refetches everything and shows a snackbar.
 - A category screen whose category was deleted (by you, elsewhere, or by the server once empty)
@@ -151,6 +153,20 @@ separate data.
 - Images larger than 25 MB, or in formats other than PNG, JPEG, WebP or HEIC, are skipped (the API
   limit).
 
+## Clean up
+
+**Settings › Clean up screenshots** is a swipe deck (right keeps, left deletes) over every screenshot
+on the phone plus the library's that have no file here.
+
+- A phone file and a library item are the same card only when the item's `clientId` matches the
+  file's `_ID` and `DATE_ADDED` exactly. It never guesses, because deletes are final.
+- Swipes only mark. Deleting happens after a review: Android's own prompt
+  (`MediaStore.createDeleteRequest`, up to 500 files each) goes first, and the library copies are
+  deleted only if it is approved.
+- Kept screenshots are remembered on the device (`cleanup_kept`), so the next cleanup skips them.
+- Phone files need Android 11+ and full photo access. Otherwise only the library is cleaned.
+- Demo mode only lists `Pictures/norsumi-demo`, so real photos are never touched.
+
 ## Share target
 
 `ShareActivity` handles `ACTION_SEND` and `ACTION_SEND_MULTIPLE`:
@@ -188,6 +204,7 @@ app/src/main/java/com/norsumi/app/
   data/settings   DataStore preferences
   data/repo       LibraryRepository (remote + debug demo implementation)
   capture/        detection, MediaStore scanner, workers, instant service, boot receiver
+  cleanup/        cleanup deck: pairs phone files with library items (pure, unit tested)
   share/          share parsing, ShareActivity, ShareWorker
   ui/             theme, components, onboarding, home tabs, detail, categories, search, settings
 ```

@@ -1,5 +1,6 @@
 package com.norsumi.app.data.repo
 
+import com.norsumi.app.data.api.ApiException
 import com.norsumi.app.data.model.Category
 import com.norsumi.app.data.model.CategoryPatch
 import com.norsumi.app.data.model.Item
@@ -24,6 +25,7 @@ import org.junit.Test
 private class FakeRepo : BaseLibraryRepository() {
     val items = mutableListOf<Item>()
     var failDelete = false
+    val failIds = mutableSetOf<String>()
     var categoryCalls = 0
     var deleteCalls = 0
 
@@ -39,7 +41,7 @@ private class FakeRepo : BaseLibraryRepository() {
     override suspend fun update(id: String, patch: ItemPatch) = item(id).also { emit(LibraryChange.Updated(it)) }
     override suspend fun delete(id: String) {
         deleteCalls++
-        if (failDelete) error("boom")
+        if (failDelete || id in failIds) error("boom")
         items.removeAll { it.id == id }
         emit(LibraryChange.Deleted(id))
     }
@@ -120,6 +122,44 @@ class LibraryStoreTest {
         assertEquals(version + 1, store.version.value)                       // lists refetch: item returns
         assertEquals(1, store.meta.value.categories.single().itemCount)     // counts restored
         assertTrue(errors.single().startsWith("Couldn't delete"))
+    }
+
+    @Test fun `batch delete drops everything at once and only restores what failed`() = runTest(UnconfinedTestDispatcher()) {
+        val repo = FakeRepo().apply { failIds += "b" }
+        val items = listOf("a", "b", "c").map { Item(id = it, categoryId = "food") }
+        repo.items += items
+        val store = newStore(repo)
+        store.refreshMetaNow()
+        val events = mutableListOf<LibraryChange>()
+        backgroundScope.launch { store.changes.toList(events) }
+
+        assertEquals(setOf("b"), store.deleteAll(items))
+        advanceUntilIdle()
+
+        assertEquals(LibraryChange.Deleted(setOf("a", "b", "c")), events.first())
+        assertTrue(LibraryChange.Restored(setOf("b")) in events)
+        assertEquals(listOf("b"), store.withoutDeleted(items).map { it.id }) // a stale page can't revive a, c
+        assertEquals(1, store.meta.value.stats!!.total)
+        assertEquals(1, store.meta.value.categories.single().itemCount)
+    }
+
+    @Test fun `an item already deleted elsewhere counts as deleted`() = runTest(UnconfinedTestDispatcher()) {
+        val repo = object : BaseLibraryRepository() {
+            val fake = FakeRepo()
+            override suspend fun delete(id: String) = throw ApiException(404, "Item not found")
+            override suspend fun categories() = fake.categories()
+            override suspend fun stats() = fake.stats()
+            override suspend fun items(query: ItemQuery, cursor: String?) = fake.items(query, cursor)
+            override suspend fun item(id: String) = fake.item(id)
+            override suspend fun update(id: String, patch: ItemPatch) = fake.update(id, patch)
+            override suspend fun reprocess(id: String) = fake.reprocess(id)
+            override suspend fun createNote(text: String) = fake.createNote(text)
+            override suspend fun createLink(url: String, text: String?) = fake.createLink(url, text)
+            override suspend fun updateCategory(id: String, patch: CategoryPatch) = fake.updateCategory(id, patch)
+            override suspend fun deleteCategory(id: String) = fake.deleteCategory(id)
+        }
+        val store = LibraryStore({ repo }, repo.changes, backgroundScope)
+        assertTrue(store.delete(Item(id = "a")))
     }
 
     @Test fun `any change refetches categories and stats`() = runTest(UnconfinedTestDispatcher()) {

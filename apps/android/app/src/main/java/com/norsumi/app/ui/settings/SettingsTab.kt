@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.History
@@ -74,11 +75,13 @@ import com.norsumi.app.data.auth.AuthState
 import com.norsumi.app.data.settings.ThemeMode
 import com.norsumi.app.ui.LocalContainer
 import com.norsumi.app.ui.components.BrandGradient
+import com.norsumi.app.ui.components.relativeTime
 import com.norsumi.app.ui.theme.NorsumiTheme
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 @Composable
-fun SettingsTab(bottom: PaddingValues, onOpenPermissions: () -> Unit) {
+fun SettingsTab(bottom: PaddingValues, onOpenPermissions: () -> Unit, onOpenCleanup: () -> Unit) {
     val container = LocalContainer.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -169,6 +172,15 @@ fun SettingsTab(bottom: PaddingValues, onOpenPermissions: () -> Unit) {
                 onClick = if (queue.failed > 0) ({ container.scheduler.pruneFinished() }) else null,
             )
             ActionRow(Icons.Outlined.Lock, "Permissions", "Photos, notifications and background", onClick = onOpenPermissions)
+        }
+
+        Section("Storage") {
+            ActionRow(
+                Icons.Outlined.CleaningServices, "Clean up screenshots",
+                if (settings.lastCleanupAt > 0) "Last cleanup: ${relativeTime(Instant.ofEpochMilli(settings.lastCleanupAt).toString())}"
+                else "Swipe right to keep, left to delete from here and your phone",
+                onClick = onOpenCleanup,
+            )
         }
 
         Section("Appearance") {

@@ -77,13 +77,12 @@ class CaptureEngine(
     }
 
     private fun enqueue(row: MediaRow) {
-        val capturedMillis = row.dateTakenMillis?.takeIf { it > 0 } ?: (row.dateAddedSeconds * 1000)
         scheduler.enqueueUpload(
             UploadJob(
                 uri = scanner.uriOf(row.id),
                 kind = "screenshot",
-                clientId = Screenshots.clientId(row.id, row.dateAddedSeconds),
-                capturedAt = Instant.ofEpochMilli(capturedMillis).toString(),
+                clientId = row.clientId,
+                capturedAt = Instant.ofEpochMilli(row.capturedAtMillis).toString(),
                 mime = row.mimeType,
                 size = row.size,
                 fileName = row.displayName ?: "screenshot-${row.id}.png",

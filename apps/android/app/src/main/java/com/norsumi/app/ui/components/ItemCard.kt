@@ -1,8 +1,10 @@
 package com.norsumi.app.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Link
@@ -24,13 +27,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,27 +50,55 @@ import com.norsumi.app.data.model.ItemKind
 import com.norsumi.app.data.model.ItemStatus
 import com.norsumi.app.ui.theme.Brand
 import com.norsumi.app.ui.theme.InstrumentSerif
+import com.norsumi.app.ui.theme.Motion
 import com.norsumi.app.ui.theme.NorsumiTheme
 import com.norsumi.app.ui.theme.parseHexColor
 
 val CardShape = RoundedCornerShape(16.dp)
 
 @Composable
-fun ItemCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ItemCard(
+    item: Item,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    /** Multi-select state; null when nothing is being selected. */
+    selected: Boolean? = null,
+) {
     val colors = NorsumiTheme.colors
-    Column(
+    val scale by animateFloatAsState(if (selected == true) 0.95f else 1f, tween(Motion.Short, easing = Motion.Easing), label = "select")
+    Box(
         modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .fillMaxWidth()
             .clip(CardShape)
             .background(colors.surface)
-            .border(1.dp, colors.border, CardShape)
-            .clickable(onClick = onClick),
+            .border(if (selected == true) 2.dp else 1.dp, if (selected == true) colors.primary else colors.border, CardShape)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Select")
+            .then(if (selected != null) Modifier.semantics { this.selected = selected } else Modifier),
     ) {
-        when (item.kind) {
-            ItemKind.Screenshot, ItemKind.Image -> ImageCardBody(item)
-            ItemKind.Link -> LinkCardBody(item)
-            ItemKind.Note -> NoteCardBody(item)
+        Column(Modifier.fillMaxWidth()) {
+            when (item.kind) {
+                ItemKind.Screenshot, ItemKind.Image -> ImageCardBody(item)
+                ItemKind.Link -> LinkCardBody(item)
+                ItemKind.Note -> NoteCardBody(item)
+            }
         }
+        if (selected != null) SelectBadge(selected, Modifier.align(Alignment.TopStart).padding(8.dp))
+    }
+}
+
+@Composable
+private fun SelectBadge(selected: Boolean, modifier: Modifier) {
+    Box(
+        modifier
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(if (selected) NorsumiTheme.colors.primary else Brand.Ink.copy(alpha = 0.35f))
+            .border(1.5.dp, Color.White, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) Icon(Icons.Filled.Check, null, Modifier.size(16.dp), tint = Color.White)
     }
 }
 

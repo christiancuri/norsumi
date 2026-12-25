@@ -33,6 +33,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,6 +59,7 @@ import androidx.compose.ui.res.pluralStringResource
 import com.norsumi.app.ui.LocalContainer
 import com.norsumi.app.ui.components.EmptyState
 import com.norsumi.app.ui.components.ItemGrid
+import com.norsumi.app.ui.components.SelectionBar
 import com.norsumi.app.ui.library.ItemsViewModel
 import com.norsumi.app.ui.theme.NorsumiTheme
 import com.norsumi.app.ui.theme.categoryChipColors
@@ -71,6 +74,8 @@ fun CategoryScreen(id: String, onBack: () -> Unit, onOpenItem: (String) -> Unit,
     val items by itemsVm.state.collectAsStateWithLifecycle()
     val colors = NorsumiTheme.colors
     var editing by remember { mutableStateOf<Category?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(container) { container.store.errors.collect { snackbar.showSnackbar(it) } }
 
     val category = cats.all.firstOrNull { it.id == id }
     val meta by container.store.meta.collectAsStateWithLifecycle()
@@ -111,6 +116,8 @@ fun CategoryScreen(id: String, onBack: () -> Unit, onOpenItem: (String) -> Unit,
             onOpen = { onOpenItem(it.id) },
             onLoadMore = itemsVm::loadMore,
             loading = items.loading,
+            selected = items.selected,
+            onToggleSelected = itemsVm::toggleSelected,
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = top + 56.dp, bottom = bottom + 24.dp),
         ) {
             item(key = "header", span = StaggeredGridItemSpan.FullLine, contentType = "header") {
@@ -183,6 +190,8 @@ fun CategoryScreen(id: String, onBack: () -> Unit, onOpenItem: (String) -> Unit,
             Spacer(Modifier.weight(1f))
             if (category != null) IconButton(onClick = { editing = category }) { Icon(Icons.Outlined.Edit, "Edit category") }
         }
+        SelectionBar(items, itemsVm)
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom))
     }
     editing?.let { cat ->
         CategoryEditSheet(

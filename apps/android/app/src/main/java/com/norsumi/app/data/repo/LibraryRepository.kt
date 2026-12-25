@@ -14,7 +14,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 /** Local change notifications so every screen stays in sync after an edit made elsewhere. */
 sealed interface LibraryChange {
     data class Updated(val item: Item) : LibraryChange
-    data class Deleted(val id: String) : LibraryChange
+    data class Deleted(val ids: Set<String>) : LibraryChange {
+        constructor(id: String) : this(setOf(id))
+    }
+    /** The server refused to delete these: lists that dropped them put them back. */
+    data class Restored(val ids: Set<String>) : LibraryChange
     data object Created : LibraryChange
     data object CategoriesChanged : LibraryChange
 }

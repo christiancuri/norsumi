@@ -28,12 +28,14 @@ import androidx.navigation.toRoute
 import com.norsumi.app.AppContainer
 import com.norsumi.app.data.auth.AuthState
 import com.norsumi.app.ui.categories.CategoryScreen
+import com.norsumi.app.ui.cleanup.CleanupScreen
 import com.norsumi.app.ui.components.LocalNavAnimatedScope
 import com.norsumi.app.ui.components.LocalSharedTransitionScope
 import com.norsumi.app.ui.detail.ItemDetailScreen
 import com.norsumi.app.ui.home.HomeScreen
 import com.norsumi.app.ui.navigation.AuthRoute
 import com.norsumi.app.ui.navigation.CategoryRoute
+import com.norsumi.app.ui.navigation.CleanupRoute
 import com.norsumi.app.ui.navigation.HomeRoute
 import com.norsumi.app.ui.navigation.ItemRoute
 import com.norsumi.app.ui.navigation.PermissionsRoute
@@ -96,7 +98,8 @@ fun NorsumiRoot() {
                     }
                     composable<PermissionsRoute> {
                         PermissionsScreen(onDone = {
-                            if (!nav.popBackStack(HomeRoute, inclusive = false)) {
+                            // Back to whoever opened it (settings, a cleanup in progress); onboarding has no caller.
+                            if (nav.previousBackStackEntry == null || !nav.popBackStack()) {
                                 nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
                             }
                         })
@@ -107,8 +110,15 @@ fun NorsumiRoot() {
                                 onOpenItem = { nav.navigate(ItemRoute(it)) },
                                 onOpenCategory = { nav.navigate(CategoryRoute(it)) },
                                 onOpenPermissions = { nav.navigate(PermissionsRoute) },
+                                onOpenCleanup = { nav.navigate(CleanupRoute) },
                             )
                         }
+                    }
+                    composable<CleanupRoute> {
+                        CleanupScreen(
+                            onBack = { nav.popBackStack(HomeRoute, inclusive = false) },
+                            onOpenPermissions = { nav.navigate(PermissionsRoute) },
+                        )
                     }
                     composable<ItemRoute> { entry ->
                         CompositionLocalProvider(LocalNavAnimatedScope provides this) {

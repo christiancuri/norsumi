@@ -124,7 +124,9 @@ Self-host friendly: no email provider required; Google is optional.
   upload, so `image.mime` and the `full` variant are `image/jpeg`; an
   undecodable HEIC is rejected with 400.
   Idempotent by `(userId, sha256(plaintext))` and by `(userId, clientId)`:
-  a duplicate returns the existing item with 200.
+  a duplicate returns the existing item with 200. `Item.clientId` echoes the
+  id sent by the first upload (null if none), so a client can match an item to
+  its local file (Android's cleanup uses it to delete both copies).
 - Creating returns immediately with `status: "pending"`; the worker moves it
   to `processing` → `ready` | `failed`. Clients poll `GET /api/items/:id`
   (or refetch the list) while any item is pending/processing.

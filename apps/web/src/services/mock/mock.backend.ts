@@ -164,6 +164,7 @@ function blankItem(kind: ItemKind): Item {
     favorite: false,
     archived: false,
     error: null,
+    clientId: null,
     capturedAt: now,
     createdAt: now,
     updatedAt: now,
@@ -369,6 +370,7 @@ export const mockBackend: Backend = {
       const url = URL.createObjectURL(file);
       const { width, height } = await imageSize(url);
       const item = blankItem(fields.kind ?? 'screenshot');
+      item.clientId = fields.clientId ?? null;
       item.capturedAt = fields.capturedAt ?? item.capturedAt;
       item.image = {
         width,

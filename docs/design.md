@@ -74,4 +74,9 @@ for the dot/emoji badge, 100 (light) / 950 (dark) for chip backgrounds.
   accounts open profiles, urls open sites — note, extracted text collapsible,
   actions: favorite, archive, reprocess, delete). Android = full screen with
   shared-element image, same panel as a draggable bottom sheet.
+- **Clean up (Android)**: a stack of framed screenshots (surface card, radius
+  28, 10px mat, title + where it lives below). Drag tilts up to 14° with a
+  KEEP / DELETE stamp; it decides past 28% of the width or on a flick. Red and
+  green round buttons do the same, with undo between them. A review grid always
+  comes before anything is deleted.
 - **Empty states**: elephant mark, serif headline, one-line guidance.

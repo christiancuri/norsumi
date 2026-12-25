@@ -61,6 +61,11 @@ export interface Item {
   archived: boolean;
   /** Present when status === "failed". */
   error: string | null;
+  /**
+   * Device-side id sent on upload (e.g. `mediastore:<id>:<dateAdded>`), so a
+   * client can match an item to its local file. Null when none was sent.
+   */
+  clientId: string | null;
   /** When the user captured it (screenshot time, share time). */
   capturedAt: string;
   createdAt: string;

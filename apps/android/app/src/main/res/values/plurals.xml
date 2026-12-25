@@ -20,4 +20,12 @@
         <item quantity="one">%d image</item>
         <item quantity="other">%d images</item>
     </plurals>
+    <plurals name="screenshots_count">
+        <item quantity="one">%d screenshot</item>
+        <item quantity="other">%d screenshots</item>
+    </plurals>
+    <plurals name="screenshots_deleted">
+        <item quantity="one">%d screenshot deleted.</item>
+        <item quantity="other">%d screenshots deleted.</item>
+    </plurals>
 </resources>

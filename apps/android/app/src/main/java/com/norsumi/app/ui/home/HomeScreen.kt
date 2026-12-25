@@ -57,7 +57,7 @@ enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: Image
 }
 
 @Composable
-fun HomeScreen(onOpenItem: (String) -> Unit, onOpenCategory: (String) -> Unit, onOpenPermissions: () -> Unit) {
+fun HomeScreen(onOpenItem: (String) -> Unit, onOpenCategory: (String) -> Unit, onOpenPermissions: () -> Unit, onOpenCleanup: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.Library) }
     var showNew by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -121,7 +121,7 @@ fun HomeScreen(onOpenItem: (String) -> Unit, onOpenCategory: (String) -> Unit, o
                     Tab.Library -> LibraryTab(bottom, onOpenItem, onOpenPermissions)
                     Tab.Categories -> CategoriesTab(bottom, onOpenCategory)
                     Tab.Search -> SearchTab(bottom, onOpenItem)
-                    Tab.Settings -> SettingsTab(bottom, onOpenPermissions)
+                    Tab.Settings -> SettingsTab(bottom, onOpenPermissions, onOpenCleanup)
                 }
             }
         }

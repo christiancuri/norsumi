@@ -10,7 +10,12 @@ data class MediaRow(
     val size: Long,
     val dateTakenMillis: Long?,
     val isPending: Boolean,
-)
+    val width: Int = 0,
+    val height: Int = 0,
+) {
+    val clientId: String get() = Screenshots.clientId(id, dateAddedSeconds)
+    val capturedAtMillis: Long get() = dateTakenMillis?.takeIf { it > 0 } ?: (dateAddedSeconds * 1000)
+}
 
 /** Pure helpers for screenshot detection; unit tested. */
 object Screenshots {

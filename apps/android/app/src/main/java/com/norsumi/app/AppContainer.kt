@@ -98,6 +98,8 @@ class AppContainer(private val app: Application) {
         settings.setInstantCapture(false)
         settings.setPermissionsOnboarded(false)
         settings.setWatermark(0)
+        settings.clearCleanupKept()
+        settings.setLastCleanupAt(0)
         withContext(Dispatchers.IO) {
             app.filesDir.resolve("share-queue").deleteRecursively()
             app.cacheDir.resolve("shared-out").deleteRecursively()

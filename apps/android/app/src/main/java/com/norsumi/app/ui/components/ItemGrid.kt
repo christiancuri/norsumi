@@ -36,6 +36,9 @@ fun ItemGrid(
     onLoadMore: (() -> Unit)? = null,
     /** First page still loading: show skeleton cards instead of an empty grid. */
     loading: Boolean = false,
+    /** Multi-select: a long press starts it, then taps toggle until nothing is selected. */
+    selected: Set<String> = emptySet(),
+    onToggleSelected: ((Item) -> Unit)? = null,
     header: LazyStaggeredGridScope.() -> Unit = {},
 ) {
     if (onLoadMore != null) {
@@ -65,7 +68,14 @@ fun ItemGrid(
             }
         }
         items(items, key = { it.id }, contentType = { it.kind }) { item ->
-            ItemCard(item, onClick = { onOpen(item) }, modifier = Modifier.appear(item.id).animateItem())
+            val selecting = onToggleSelected != null && selected.isNotEmpty()
+            ItemCard(
+                item,
+                onClick = { if (selecting) onToggleSelected(item) else onOpen(item) },
+                onLongClick = onToggleSelected?.let { toggle -> { toggle(item) } },
+                selected = if (selecting) item.id in selected else null,
+                modifier = Modifier.appear(item.id).animateItem(),
+            )
         }
     }
 }

@@ -38,7 +38,11 @@ data class ItemsState(
     val error: String? = null,
     val filter: LibraryFilter = LibraryFilter.All,
     val query: String = "",
-)
+    /** Ids picked in multi-select; may include items that have since left the list. */
+    val selected: Set<String> = emptySet(),
+) {
+    val selectedItems: List<Item> get() = if (selected.isEmpty()) emptyList() else items.filter { it.id in selected }
+}
 
 /**
  * Cursor-paged item list used by Library, Category and Search. Polls every 3s while anything is
@@ -53,6 +57,9 @@ class ItemsViewModel(
     val state: StateFlow<ItemsState> = _state.asStateFlow()
     private var loadJob: Job? = null
 
+    /** Items this list dropped optimistically, in case the server refuses (works offline too). */
+    private val dropped = mutableMapOf<String, Item>()
+
     init {
         if (!requireQuery) load(reset = true)
         viewModelScope.launch {
@@ -61,7 +68,18 @@ class ItemsViewModel(
                     is LibraryChange.Updated -> _state.update { s ->
                         s.copy(items = s.items.map { if (it.id == change.item.id) change.item else it }.filterNot { it.archived && base.archived != true })
                     }
-                    is LibraryChange.Deleted -> _state.update { s -> s.copy(items = s.items.filterNot { it.id == change.id }) }
+                    is LibraryChange.Deleted -> {
+                        _state.value.items.filter { it.id in change.ids }.associateByTo(dropped) { it.id }
+                        _state.update { s -> s.copy(items = s.items.filterNot { it.id in change.ids }) }
+                    }
+                    is LibraryChange.Restored -> {
+                        val back = change.ids.mapNotNull { dropped.remove(it) }
+                        _state.update { s ->
+                            val merged = (s.items + back).distinctBy { it.id }
+                            // Search results are ranked, not dated.
+                            s.copy(items = if (s.query.isBlank()) merged.sortedByDescending { it.capturedAt } else merged)
+                        }
+                    }
                     LibraryChange.Created, LibraryChange.CategoriesChanged -> silentRefresh()
                 }
             }
@@ -83,12 +101,12 @@ class ItemsViewModel(
 
     fun setFilter(filter: LibraryFilter) {
         if (filter == _state.value.filter) return
-        _state.update { it.copy(filter = filter, items = emptyList(), loading = true, nextCursor = null) }
+        _state.update { it.copy(filter = filter, items = emptyList(), loading = true, nextCursor = null, selected = emptySet()) }
         load(reset = true)
     }
 
     fun setQuery(q: String) {
-        _state.update { it.copy(query = q) }
+        _state.update { it.copy(query = q, selected = emptySet()) }
         loadJob?.cancel()
         if (requireQuery && q.isBlank()) {
             _state.update { it.copy(items = emptyList(), loading = false, error = null) }
@@ -99,6 +117,22 @@ class ItemsViewModel(
             _state.update { it.copy(loading = true) }
             fetch(reset = true)
         }
+    }
+
+    fun toggleSelected(item: Item) = _state.update {
+        it.copy(selected = if (item.id in it.selected) it.selected - item.id else it.selected + item.id)
+    }
+
+    /** Selects everything loaded so far. */
+    fun selectAll() = _state.update { s -> s.copy(selected = s.items.mapTo(mutableSetOf()) { it.id }) }
+
+    fun clearSelection() = _state.update { it.copy(selected = emptySet()) }
+
+    /** Optimistic; the store rolls back and reports whatever the server refuses. */
+    fun deleteSelected() {
+        val items = _state.value.selectedItems
+        clearSelection()
+        container.scope.launch { container.store.deleteAll(items) }
     }
 
     /** Pull-to-refresh: this list plus categories and stats. */
@@ -132,10 +166,11 @@ class ItemsViewModel(
                 .getOrNull() ?: return@launch
             container.store.onItemsSeen(page.items)
             _state.update { s ->
-                val fresh = page.items.associateBy { it.id }
+                val head = container.store.withoutDeleted(page.items)
+                val fresh = head.associateBy { it.id }
                 // Keep pages loaded beyond the first one.
-                val tail = s.items.drop(base.limit).filter { it.id !in fresh }
-                s.copy(items = page.items + tail, nextCursor = if (tail.isEmpty()) page.nextCursor else s.nextCursor)
+                val tail = s.items.drop(base.limit - (page.items.size - head.size)).filter { it.id !in fresh }
+                s.copy(items = head + tail, nextCursor = if (tail.isEmpty()) page.nextCursor else s.nextCursor)
             }
         }
     }
@@ -150,8 +185,9 @@ class ItemsViewModel(
             val page = container.library.items(currentQuery(), cursor)
             container.store.onItemsSeen(page.items)
             _state.update { s ->
+                val fetched = container.store.withoutDeleted(page.items)
                 s.copy(
-                    items = if (reset) page.items else (s.items + page.items).distinctBy { it.id },
+                    items = if (reset) fetched else (s.items + fetched).distinctBy { it.id },
                     nextCursor = page.nextCursor, loading = false, refreshing = false, loadingMore = false, error = null,
                 )
             }

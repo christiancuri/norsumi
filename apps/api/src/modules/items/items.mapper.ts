@@ -71,6 +71,7 @@ export function toItemDto(doc: ItemDoc, categories: CategoryMap): ItemDto {
     favorite: doc.favorite ?? false,
     archived: doc.archived ?? false,
     error: doc.status === "failed" ? (doc.error ?? "Processing failed") : null,
+    clientId: doc.clientId ?? null,
     capturedAt: doc.capturedAt.toISOString(),
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),

@@ -19,6 +19,8 @@ class MediaStoreScanner(private val resolver: ContentResolver) {
         MediaStore.Images.Media.SIZE,
         MediaStore.Images.Media.DATE_TAKEN,
         MediaStore.Images.Media.IS_PENDING,
+        MediaStore.Images.Media.WIDTH,
+        MediaStore.Images.Media.HEIGHT,
     )
 
     fun uriOf(id: Long): Uri = ContentUris.withAppendedId(collection, id)
@@ -35,6 +37,15 @@ class MediaStoreScanner(private val resolver: ContentResolver) {
         query(null, null, "${MediaStore.Images.Media._ID} DESC", 400, includePending = false)
             .let { Screenshots.uploadable(it) }
             .take(count)
+
+    /** Every finished screenshot on the device, newest first (for the cleanup). */
+    fun allScreenshots(): List<MediaRow> =
+        query(null, null, "${MediaStore.Images.Media._ID} DESC", Int.MAX_VALUE, includePending = false)
+            .filter { !it.isPending && Screenshots.isScreenshot(it.relativePath, it.displayName) }
+
+    /** Stand-ins for demo mode, which must never touch real photos: files in `Pictures/norsumi-demo`. */
+    fun demoImages(): List<MediaRow> =
+        query("${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?", arrayOf("%/norsumi-demo/%"), "${MediaStore.Images.Media._ID} DESC", 50, includePending = false)
 
     private fun query(selection: String?, args: Array<String>?, order: String, limit: Int, includePending: Boolean): List<MediaRow> {
         val bundle = Bundle().apply {
@@ -57,6 +68,8 @@ class MediaStoreScanner(private val resolver: ContentResolver) {
             val size = c.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
             val taken = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
             val pending = c.getColumnIndexOrThrow(MediaStore.Images.Media.IS_PENDING)
+            val width = c.getColumnIndexOrThrow(MediaStore.Images.Media.WIDTH)
+            val height = c.getColumnIndexOrThrow(MediaStore.Images.Media.HEIGHT)
             while (c.moveToNext()) {
                 rows += MediaRow(
                     id = c.getLong(id),
@@ -67,6 +80,8 @@ class MediaStoreScanner(private val resolver: ContentResolver) {
                     size = c.getLong(size),
                     dateTakenMillis = if (c.isNull(taken)) null else c.getLong(taken),
                     isPending = c.getInt(pending) != 0,
+                    width = c.getInt(width),
+                    height = c.getInt(height),
                 )
             }
         }

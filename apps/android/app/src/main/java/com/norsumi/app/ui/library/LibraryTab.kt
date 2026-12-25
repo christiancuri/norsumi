@@ -55,6 +55,7 @@ import com.norsumi.app.capture.MediaPermissions
 import com.norsumi.app.capture.QueueStatus
 import com.norsumi.app.ui.LocalContainer
 import com.norsumi.app.ui.components.EmptyState
+import com.norsumi.app.ui.components.SelectionBar
 import com.norsumi.app.ui.components.StatusBarScrim
 import com.norsumi.app.ui.components.ItemGrid
 import com.norsumi.app.ui.theme.NorsumiTheme
@@ -87,6 +88,8 @@ fun LibraryTab(bottom: PaddingValues, onOpenItem: (String) -> Unit, onOpenPermis
                 onOpen = { onOpenItem(it.id) },
                 onLoadMore = vm::loadMore,
                 loading = state.loading,
+                selected = state.selected,
+                onToggleSelected = vm::toggleSelected,
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = top + 8.dp, bottom = bottom.calculateBottomPadding() + 96.dp),
             ) {
                 item(key = "header", span = StaggeredGridItemSpan.FullLine, contentType = "header") {
@@ -138,6 +141,7 @@ fun LibraryTab(bottom: PaddingValues, onOpenItem: (String) -> Unit, onOpenPermis
         }
         // Soft scrim behind the status bar so content scrolls under it gracefully.
         StatusBarScrim()
+        SelectionBar(state, vm)
     }
 }
 
